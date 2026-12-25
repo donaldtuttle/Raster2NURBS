@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Raster2NURBS · Bitmap to CAD curves</title>
+<!--
+{{license}}
+-->
+<style>{{style}}</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M2 17h6v6H2zm0 8h6v6H2zm8 0h6v6h-6zm0-8h6v6h-6zm0-8h6v6h-6zm8 0h6v6h-6z" fill="#087d70"/><rect x="26" y="3" width="7" height="7" rx="1" fill="#142f44"/></g><path d="M12 30C26 30 30 17 30 8" stroke="#142f44" stroke-width="3"/></svg><h1>Raster<span>2</span>NURBS</h1></div>
+  <i class="divider"></i>
+  <label id="open" for="file">
+    <i data-icon="open"></i>Open<span class="wide"> image</span>
+    <input id="file" type="file" accept="image/*" aria-label="Open image">
+  </label>
+  <div class="pop">
+    <button id="examples" class="flat" aria-haspopup="true" aria-expanded="false" aria-controls="exampleMenu" aria-label="Examples"><i data-icon="grid"></i><span class="wide">Examples</span><i data-icon="chev"></i></button>
+    <div class="menu" id="exampleMenu" hidden>
+      <button data-sample="camera"><i data-icon="camera"></i>Camera · Tritone</button>
+      <button data-sample="rotor"><i data-icon="rotor"></i>Brake rotor</button>
+      <button data-sample="plate"><i data-icon="plate"></i>Mounting plate</button>
+      <button data-sample="summit"><i data-icon="peak"></i>Summit badge</button>
+    </div>
+  </div>
+  <div class="space"></div>
+  <button class="flat" id="help" aria-label="Help" title="Quick guide"><i data-icon="help"></i><span class="wide">Help</span></button>
+  <div id="exports" class="pop">
+    <button id="igs" class="accent" disabled><i data-icon="download"></i>Export<span class="wide"> IGES</span></button>
+    <button id="more" class="accent" aria-label="More export formats" aria-haspopup="true" aria-expanded="false" aria-controls="exportMenu" disabled><i data-icon="chev"></i></button>
+    <div class="menu right" id="exportMenu" hidden>
+      <button data-out="igs"><i data-icon="curve"></i>CAD curves <b>.igs</b></button>
+      <button data-out="svg"><i data-icon="nodes"></i>Vector artwork <b>.svg</b></button>
+      <button data-out="tritone" id="toneOut" hidden><i data-icon="photo"></i>Tritone <b>.png</b></button>
+      <button data-out="proof"><i data-icon="layers"></i>Proof overlay <b>.png</b></button>
+      <button data-out="mask"><i data-icon="mask"></i>Binary mask <b>.png</b></button>
+      <button data-out="report"><i data-icon="report"></i>Trace report <b>.json</b></button>
+    </div>
+  </div>
+</header>
+<main>
+  <div id="viewport">
+    <canvas id="view" aria-label="Trace preview. Drag to pan and use the zoom controls or pinch to magnify."></canvas>
+    <div id="topTools">
+      <div class="toolbar" id="modes" role="group" aria-label="Preview">
+        <button data-mode="source">Source</button>
+        <button data-mode="tritone" id="toneMode" hidden>Tritone</button>
+        <button data-mode="mask">Mask</button>
+        <button data-mode="overlay" aria-pressed="true">Overlay</button>
+        <button data-mode="curves">Curves</button>
+      </div>
+      <div class="toolbar" id="layers">
+        <button aria-label="Show nodes" id="nodes" aria-pressed="false" title="Curve nodes (N)"><i data-icon="nodes"></i><span class="large">Nodes</span></button>
+        <button aria-label="Show dimensions" id="dims" aria-pressed="true" title="Dimensions (D)"><i data-icon="ruler"></i></button>
+      </div>
+    </div>
+    <div id="notice" role="status">If the preview stays here, open the app link in Safari or a desktop browser. A file preview may disable the app.</div>
+    <div id="drop" hidden>Drop your image here</div>
+    <div id="bottomTools">
+      <div class="toolbar" id="zoom">
+        <button id="minus" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+        <output id="zoomValue">100%</output>
+        <button id="plus" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+        <i class="divider"></i>
+        <button id="fit" title="Fit to view (F)" aria-label="Fit to view"><i data-icon="fit"></i></button>
+      </div>
+      <div id="legend"><span><i></i>Raster</span><span><i></i>NURBS</span></div>
+    </div>
+  </div>
+  <aside>
+    <div class="section">
+      <div class="between"><h2>Trace settings</h2><button class="flat" id="reset" title="Restore all settings"><i data-icon="reset"></i>Reset</button></div>
+      <div class="photoActions">
+        <div class="switch" id="traceMode" role="group" aria-label="Trace type">
+          <button data-type="standard" aria-pressed="true">Standard</button>
+          <button data-type="tritone" aria-pressed="false"><span class="triIcon" aria-hidden="true"></span>Tritone</button>
+        </div>
+        <label id="capture"><i data-icon="camera"></i>Take photo<input type="file" id="camera" accept="image/*" capture="environment" aria-label="Take photo"></label>
+      </div>
+      <div id="standardControls">
+      <label for="preset">Preset</label>
+      <select id="preset">
+        <option value="logo">Logo</option><option value="lineart">Line art</option><option value="photo">Photo</option><option value="engraving">Engraving</option><option value="halftone">Halftone</option>
+      </select>
+      <div class="row">
+        <div><label for="ink">Foreground</label><select id="ink"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
+        <div><label for="threshold">Threshold</label><select id="threshold"><option value="auto">Auto</option><option value="manual">Manual</option><option value="local">Local mean</option></select></div>
+      </div>
+      <div id="manual" hidden><label for="cutoff">Cutoff <output id="cutoffN">128</output></label><input type="range" min="0" max="254" id="cutoff" value="128"></div>
+      </div>
+      <div id="toneControls" hidden>
+        <div class="between" id="colorHeading"><b>Three colors</b><button class="flat" id="saveTones" disabled><i data-icon="download"></i>Save PNG</button></div>
+        <div class="swatches">
+          <label><input id="shadowColor" type="color" value="#162d43">Shadows</label>
+          <label><input id="midColor" type="color" value="#769baf">Midtones</label>
+          <label><input id="lightColor" type="color" value="#fff7e6">Highlights</label>
+        </div>
+        <label for="smooth">Remove detail <output id="smoothN">55%</output></label>
+        <input type="range" min="0" max="100" id="smooth" value="55">
+        <div class="between inline"><label for="tones">Trace</label><select id="tones">
+          <option value="1">Shadows</option>
+          <option value="2">Midtones</option>
+          <option value="4">Highlights</option>
+          <option value="3">Shadows + midtones</option>
+          <option value="6">Midtones + highlights</option>
+          <option value="5">Shadows + highlights</option>
+        </select></div>
+        <details id="toneLevelControls"><summary>Tone boundaries <span id="toneValues">Auto</span></summary>
+          <label class="autoLabel"><input type="checkbox" id="autoLevels" checked>Automatic levels</label>
+          <label for="low">Shadow limit <output id="lowN"></output></label><input type="range" min="0" max="253" id="low" value="85">
+          <label for="high">Midtone limit <output id="highN"></output></label><input type="range" min="1" max="254" id="high" value="170">
+        </details>
+        <p class="toneHint">Save all three colors as a PNG. Mask shows which areas become CAD curves.</p>
+      </div>
+      <label for="detail">Curve detail <output id="detailN">65%</output></label><input type="range" min="0" max="100" id="detail" value="65">
+      <label for="sharpness">Corner sharpness <output id="sharpnessN">60%</output></label><input type="range" min="0" max="100" id="sharpness" value="60">
+      <div class="between inline"><label for="minArea" title="Remove isolated ink components smaller than this many pixels.">Minimum feature area</label>
+        <div class="inputUnit"><input id="minArea" type="number" value="4" min="0" max="100000" step="1"><span>px²</span></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="between"><h3><i data-icon="ruler"></i>Physical size</h3><div class="switch" id="unitSwitch" role="group" aria-label="Units"><button data-unit="mm" aria-pressed="true">mm</button><button data-unit="in">in</button></div></div>
+      <div class="row">
+        <div><label for="width">Canvas width</label><div class="inputUnit"><input id="width" type="number" value="120" step="any" min="0.00001" max="10000000" inputmode="decimal"><span class="unit">mm</span></div></div>
+        <div><label for="tol">Target tolerance</label><div class="inputUnit"><input id="tol" type="number" value="0.1" step="any" min="0.00000001" max="10000000" inputmode="decimal"><span class="unit">mm</span></div></div>
+      </div>
+      <div id="budget"></div>
+      <div class="between inline"><label for="origin">Origin</label><select id="origin"><option value="center">Artwork center</option><option value="bbox">Artwork lower left</option><option value="canvas">Canvas lower left</option></select></div>
+    </div>
+    <div class="section" id="check">
+      <div class="between"><h3><i data-icon="check"></i>Trace checks</h3><span id="grade" role="status">Tracing…</span></div>
+      <dl>
+        <div><dt>Closed curves</dt><dd id="loops">—</dd></div>
+        <div><dt>Holes in trace / mask</dt><dd id="holes">—</dd></div>
+        <div><dt>Fill overlap</dt><dd id="overlap">—</dd></div>
+        <div><dt>Max sampled error</dt><dd id="deviation">—</dd></div>
+      </dl>
+      <p id="notes" hidden></p>
+      <button id="details" class="flat" disabled>View full report<i data-icon="arrow"></i></button>
+    </div>
+  </aside>
+</main>
+<footer>
+  <span id="filename"><i data-icon="photo"></i><span id="name"></span></span><i class="divider"></i><span id="imageSize"></span><i class="divider wide"></i><span id="extent" class="wide"></span>
+  <div class="space"></div><span class="privacy" title="No uploads, analytics or remote dependencies"><i data-icon="shield"></i>Local processing</span>
+</footer>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="between"><h2 id="dialogTitle"></h2><button class="flat" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <div id="guide" hidden>
+    <p>Turn a high-contrast bitmap into closed, flat curves for CAD. Everything runs in this tab. Your image stays on this device.</p>
+    <h3>1. Open an image</h3><p>Tap Open to pick an image from Photos or Files. If the picker does not appear inside a preview, open the app link in Safari. You can also drop or paste an image. For HEIC or HEIF, your browser must be able to read the photo. JPEG and PNG are good alternatives.</p>
+    <p>Try a logo, gasket scan or ink drawing. Transparency is flattened onto white. Images above 4 megapixels or 4096 px per side are reduced for tracing.</p>
+    <h3>Simplify a photo</h3><p>Choose Tritone or tap Take photo on a phone. Raise Remove detail to soften textures. Tap a color to change it, or open Tone boundaries to move the cutoffs. Save PNG keeps all three colors. The Trace menu selects the areas for IGES and SVG. Two selected tones merge wherever they touch. Use Mask and Overlay to inspect the result. The camera example is an illustration.</p>
+    <h3>2. Check the outline</h3><p>Inspect the mask before the trace. Set the foreground to Dark or Light if the shapes are reversed. Use Manual to adjust the cutoff, or Local mean for uneven lighting. Reduce the minimum area to recover tiny marks. The overlay shows the fitted curves on the original raster.</p>
+    <h3>3. Set the scale</h3><p>Canvas width includes the blank margins. Dimension lines show the bounds of the curves. Tolerance checks the source pixel size and measured deviation. It does not change the fit. A passing trace measures agreement with the cleaned mask, and cannot guarantee a machining tolerance.</p>
+    <h3>4. Export and verify</h3><p>IGES contains one closed, degree-3 spline per loop. Import it in your CAD app, verify the dimensions and holes, then make a planar face and extrude. Always check for self-intersections. This tool produces 2D outlines and cannot infer 3D surfaces from a photo.</p>
+    <p class="keys">Drag to pan · Pinch or scroll to zoom · F to fit · N for nodes · D for dimensions</p>
+  </div>
+  <div id="report" hidden></div>
+  <div id="warning" hidden><p id="reason"></p><div class="actions"><button id="cancel">Cancel</button><button id="anyway" class="accent">Export for review</button></div></div>
+</dialog>
+<script type="text/plain" id="engine">
+'use strict';
+{{tritone}}
+{{prepare}}
+{{trace}}
+{{fidelity}}
+{{export}}
+{{worker}}
+</script>
+<script>
+'use strict';
+{{samples}}
+{{app}}
+</script>
+</body>
+</html>

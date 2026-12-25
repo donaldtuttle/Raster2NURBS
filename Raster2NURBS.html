@@ -1,0 +1,2150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Raster2NURBS · Bitmap to CAD curves</title>
+<!--
+MIT License
+
+Copyright (c) 2026 raster2nurbs contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
+<style>:root{--text:#152e43;--mid:#526679;--line:#dbe3e9;--teal:#00786b;--mint:#dff4ef;--shadow:0 1px 2px #1238580a,0 3px 8px #10324708;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--text);background:white;font-variant-numeric:tabular-nums;accent-color:var(--teal)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:66px minmax(0,1fr) 36px;overflow:hidden}
+header,footer,.between,.row,button,.brand,.pop,.toolbar,.menu button,h3,.switch,#legend,footer>span,.inputUnit,.actions{display:flex;align-items:center}
+header,footer{gap:8px;padding:0 21px;background:#fff;z-index:3;border-bottom:1px solid var(--line)}
+.brand{gap:9px}
+.brand svg{width:35px;height:35px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:21px;letter-spacing:-.95px;font-weight:690}
+h1 span{color:var(--teal)}
+h2{font-size:19px;line-height:1.35;letter-spacing:-.55px;font-weight:680}
+h3{font-size:15px;font-weight:660;letter-spacing:-.23px;gap:8px}
+svg{display:block;flex-shrink:0;width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+h3 svg{width:18px;height:18px;color:#445a6d}
+.space{flex:1}
+.divider{height:22px;border-left:1px solid var(--line);margin:0 12px}
+input,button,select{font:inherit;font-size:13px;color:inherit;min-width:0}
+select,button,.inputUnit{border:1px solid #ccd7df;border-radius:7px;background:#fff;box-shadow:0 1px 1px #132d4808}
+button,select{cursor:pointer;min-height:36px;transition:background .12s,border-color .12s}
+button{justify-content:center;font-weight:570;gap:7px;white-space:nowrap;padding:7px 12px;line-height:1.2}
+button:disabled{opacity:.48;cursor:default}
+button.flat,.toolbar button,.switch button,.menu button{border:1px solid transparent;box-shadow:none;background:transparent;color:var(--mid)}
+button:not(:disabled):hover{background:#f0f5f8;border-color:#d5dfe5;color:#17374b}
+:focus-visible,.inputUnit:focus-within{outline:2px solid #20aa99;outline-offset:2px}
+.accent,.accent:not(:disabled):hover{background:var(--teal);color:white;border-color:var(--teal)}
+.accent:not(:disabled):hover{background:#00685c}
+#igs,#open{gap:0}
+/* The native file input itself receives the touch, including over the icon. */
+#open{position:relative;justify-content:center;flex-shrink:0;overflow:hidden;margin:0;min-height:36px;min-width:44px;padding:7px 12px;border:1px solid #ccd7df;border-radius:7px;box-shadow:0 1px 1px #132d4808;background:#fff;color:inherit;line-height:1.2;font-size:13px;font-weight:570;white-space:nowrap;cursor:pointer}
+#file{position:absolute;inset:0;width:100%;height:100%;opacity:0;display:block;cursor:pointer;margin:0;padding:0;font-size:16px;touch-action:manipulation}
+#file::file-selector-button{cursor:pointer}
+#open:focus-within{outline:2px solid #20aa99;outline-offset:2px}
+#open:hover{background:#f0f5f8}
+#igs svg,#open svg{margin-right:8px}
+#igs .wide,#open .wide{white-space:pre}
+#igs{border-radius:7px 0 0 7px;padding-inline:15px}
+#more{border-left:1px solid #ffffff50;border-radius:0 7px 7px 0;padding-inline:7px}
+#examples svg:last-child,#more svg{height:15px;width:15px}
+#examples{color:#34495b}
+.pop{position:relative}
+.menu{position:absolute;top:calc(100% + 7px);left:0;padding:5px;border-radius:10px;box-shadow:0 4px 24px #1238581f;border:1px solid var(--line);background:#fff;min-width:182px}
+.menu.right{right:0;left:auto;min-width:218px}
+.menu button{width:100%;justify-content:flex-start;color:#2e4558;font-weight:500;gap:10px;padding:9px}
+.menu b{margin-left:auto;font-size:12px;color:#657586;font-weight:500}
+main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#viewport{position:relative;min-height:0;overflow:hidden;isolation:isolate;background-color:#f1f5f8;background-image:radial-gradient(#b9c9d991 .82px,transparent .95px);background-size:20px 20px;background-position:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#topTools,#bottomTools{position:absolute;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;gap:6px;pointer-events:none}
+#topTools{top:19px}
+#bottomTools{bottom:19px}
+.toolbar{pointer-events:auto;gap:2px;padding:3px;color:#42586a;border-radius:9px;background:#fff;border:1px solid #d5dfe6;box-shadow:var(--shadow)}
+.toolbar button{min-height:31px;min-width:31px;padding:5px 10px;font-size:12px;letter-spacing:.05px;color:#3e5266;border-radius:6px}
+#zoom button,#dims{padding:5px}
+#zoom output{font-size:12px;font-weight:560;min-width:46px;text-align:center}
+#zoom .divider{height:18px;margin:0 2px}
+.toolbar [aria-pressed=true],.toolbar [aria-pressed=true]:hover{background:var(--mint);color:#006d62;border-color:transparent;font-weight:660}
+#legend{gap:16px;color:#476074;font-size:12px;font-weight:520;background:#f1f5f8db;padding:5px 7px;border-radius:5px}
+#legend span{display:flex;align-items:center;gap:7px}
+#legend i{width:11px;height:11px;background:#234660;border-radius:2px}
+#legend span+span i{width:16px;height:3px;background:#00a494}
+#notice,#drop{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:white;border-radius:9px;border:1px solid var(--line);box-shadow:var(--shadow);padding:9px 14px;font-size:13px;width:max-content;max-width:85%;pointer-events:none}
+#notice.error{background:#fff5e9;border-color:#e5bc92;color:#943e13}
+#drop{top:50%;transform:translate(-50%,-50%);font-size:20px;font-weight:600;color:#007356;padding:50px;border:2px dashed #4e9c8f;background:#f1fffde8;z-index:5}
+aside{border-left:1px solid var(--line);overflow:auto;scrollbar-width:thin;scrollbar-color:#cbd8df transparent}
+.section{padding:20px 22px;border-bottom:1px solid var(--line)}
+.section:last-child{border:none}
+.between,dl>div{justify-content:space-between;gap:8px}
+#reset,#details{font-size:12px;color:var(--teal);padding:4px 5px;margin:-5px;min-height:29px;gap:5px}
+#reset svg,#details svg{width:15px;height:15px}
+.row{gap:12px}
+.row>div{flex:1;min-width:0}
+label{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px;font-size:12.5px;color:#374f62;font-weight:540}
+label output{font-weight:600;color:#006e62}
+select{width:100%;min-height:34px;padding:5px 27px 5px 10px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23465769' stroke-linecap='round' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.inputUnit{padding:0 9px;gap:5px;min-height:34px}
+.inputUnit input{padding:5px 0;flex:1;width:100%;border:0;background:transparent;font-variant-numeric:tabular-nums;appearance:textfield}
+input:invalid{color:#b43818}
+.inputUnit input:focus-visible{outline:0}
+input::-webkit-inner-spin-button{appearance:none}
+.inputUnit span{color:#66798a;font-size:12px}
+.inline{margin-top:15px}
+.inline label{margin:0}
+.inline .inputUnit{width:82px;min-height:31px}
+.inline select{width:169px}
+input[type=range]{display:block;margin:0;padding:0;width:100%;height:16px;cursor:pointer;appearance:none;background:linear-gradient(to right,var(--teal) 0 var(--fill),#dfe7ec var(--fill) 100%) no-repeat center/100% 4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:white;border:2px solid var(--teal);width:14px;height:14px;border-radius:50%;box-shadow:0 1px 3px #10364c20}
+input[type=range]::-moz-range-thumb{background:white;border:2px solid var(--teal);width:11px;height:11px;border-radius:50%}
+.switch{padding:2px;border-radius:7px;background:#edf2f5}
+.switch button{font-size:12px;min-height:24px;min-width:39px;padding:3px 8px;border-radius:5px}
+.switch button[aria-pressed=true]{background:#fff;box-shadow:var(--shadow);color:#006d60}
+#budget{font-size:12px;line-height:1.45;color:#586f81;margin-top:8px}
+#budget.caution,#notes{color:#985514}
+#grade{font-size:11.5px;font-weight:650;padding:3px 9px;color:#496174;background:#eef3f6;border-radius:6px;display:flex;align-items:center;gap:6px}
+#grade::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+#grade.pass{color:#006b56;background:#dbf5ed}
+#grade.warn{color:#955800;background:#fff1d9}
+#grade.fail{color:#aa4127;background:#ffede9}
+dl{margin:13px 0;display:grid;gap:8px}
+dl>div{display:flex;font-size:13px}
+dt{color:#52687b}
+dd{font-weight:580;text-align:right}
+#notes{font-size:12px;margin:0 0 10px}
+footer{z-index:1;border-top:1px solid var(--line);border-bottom:0;font-size:12px;gap:9px;color:#52667b;white-space:nowrap}
+footer span{gap:6px}
+footer svg{width:15px;height:15px}
+footer .divider{height:14px;margin:0 4px}
+#filename{min-width:0;font-weight:550}
+#name{overflow:hidden;text-overflow:ellipsis}
+.privacy svg{color:var(--teal)}
+dialog{width:min(475px,94vw);max-height:86dvh;color:var(--text);border:none;border-radius:15px;box-shadow:0 8px 65px #18365033;padding:22px 25px 24px}
+dialog::backdrop{background:#122c4266}
+dialog h3{margin:19px 0 5px}
+dialog p{line-height:1.55;font-size:13px;color:#435a6c;margin-top:8px}
+.keys{border-top:1px solid var(--line);padding-top:13px;margin-top:20px;color:var(--teal)}
+.actions{gap:8px;justify-content:flex-end;margin-top:20px}
+@media(min-width:781px) and (max-height:880px){.section{padding:15px 20px}label{margin:10px 0 4px}.inline{margin-top:10px}dl{gap:6px;margin:10px 0}body{grid-template-rows:59px minmax(0,1fr) 32px}}
+@media(min-width:781px) and (max-height:780px){.section{padding:12px 19px}label{margin:7px 0 3px}.inline{margin-top:9px}dl{gap:4px}select,.inputUnit{min-height:31px}#budget{margin-top:6px}h2{font-size:18px}}
+@media(max-width:1000px){.large{display:none}main{grid-template-columns:minmax(0,1fr) 305px}.section{padding-inline:17px}#topTools,#bottomTools{left:12px;right:12px}#nodes{padding:5px}}
+@media(max-width:780px){
+  #open{min-height:44px;font-size:13px}
+  .wide{display:none}body{display:block;height:auto;overflow:auto}header{height:56px;gap:5px;padding:0 11px;position:sticky;top:0}
+  .brand{gap:5px}h1{font-size:17px;letter-spacing:-.75px}.brand svg{width:26px;height:26px}
+  header .divider{margin:0 3px}header button{font-size:12px;min-height:33px}#open,#igs{padding:5px 9px}#examples,#help{padding:5px;gap:2px}#more{padding-inline:4px}
+  #open svg,#igs svg{margin-right:4px;width:15px}main{display:block}
+  #viewport{height:clamp(328px,53dvh,560px);border-bottom:1px solid var(--line)}
+  aside{border:0;overflow:visible}#topTools,#bottomTools{left:10px;right:10px}#topTools{top:10px}#bottomTools{bottom:10px}
+  .section{padding:17px 19px}.toolbar{padding:2px;gap:0}.toolbar button{padding:4px 7px;font-size:11px;min-height:29px;min-width:28px}#legend{gap:9px;font-size:11px}#zoom output{font-size:11px;min-width:34px}
+  footer{padding:0 12px;font-size:11px;gap:4px;height:35px}.menu{min-width:164px}#exampleMenu{left:auto;right:-42px}.privacy{font-size:10px}
+  input[type=number],select{font-size:16px}.inline select{width:185px}
+}
+@media(max-width:470px){#examples svg:nth-of-type(2),header .divider{display:none}#examples{padding:5px 4px}#open{margin-left:4px}#help{padding:4px}#igs{padding:5px 7px}.brand{gap:4px}#exampleMenu{right:-68px}}
+@media(max-width:390px){#igs svg,#open svg{display:none}header{gap:2px;padding-inline:7px}h1{font-size:15px}.toolbar button{padding:4px 5px}#legend{gap:6px}#layers button{min-width:25px;padding-inline:4px}.brand svg{width:23px}#topTools,#bottomTools{left:6px;right:6px}}
+@media(max-width:350px){#legend{display:none}}
+@media(max-width:350px){.brand svg{display:none}#open{padding-inline:6px;flex-shrink:0}h1{font-size:14px}#examples{padding-inline:3px}header{padding-inline:5px}}
+/* Photo capture and three-tone preparation. */
+.photoActions,.swatches,.swatches label,#capture,.autoLabel{display:flex;align-items:center}
+.photoActions{gap:7px;margin:15px 0 0}
+#traceMode{flex:1;padding:3px;gap:2px}
+#traceMode button{flex:1;min-height:32px;font-size:13px}
+.triIcon{display:inline-block;width:16px;height:14px;border:1px solid #617c8c55;background:linear-gradient(to right,#183149 33.33%,#7499ad 33.33% 66.66%,#fff7e6 66.66%);border-radius:3px}
+#capture{display:none;position:relative;overflow:hidden;margin:0;gap:6px;min-height:44px;padding:5px 9px;cursor:pointer;color:var(--teal);border:1px solid #a7d5ce;border-radius:8px;font-weight:600}
+#capture:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+#camera{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:manipulation;font-size:16px}
+#colorHeading{font-size:13px;margin-top:10px}
+#colorHeading b{font-weight:570}
+#saveTones{color:var(--teal);padding:2px 4px;min-height:30px;margin-right:-4px;gap:4px;font-size:13px}
+.swatches{gap:6px}
+.swatches label{margin:4px 0 0;flex:1;min-width:0;flex-direction:column;gap:4px;font-size:12px;cursor:pointer}
+.swatches input{display:block;cursor:pointer;appearance:none;-webkit-appearance:none;border:1px solid #132f4626;border-radius:6px;background:var(--swatch);width:100%;height:34px;padding:0;overflow:hidden}
+.swatches input::-webkit-color-swatch-wrapper{padding:0}
+.swatches input::-webkit-color-swatch{border:none}
+.swatches input::-moz-color-swatch{border:none}
+#tones{width:77%;font-size:13px}
+#toneLevelControls{margin-top:12px;font-size:13px}
+summary{cursor:pointer;font-weight:550;padding:4px 0}
+#toneValues{font-size:12px;color:var(--teal);float:right}
+.autoLabel{justify-content:flex-start;gap:6px}
+.autoLabel input{margin:0;height:16px;width:16px}
+.toneHint{font-size:12px;line-height:1.45;margin-top:6px;color:var(--mid)}
+@media(pointer:coarse),(max-width:780px){
+  #capture{display:flex}
+  #traceMode button{min-height:38px;padding-inline:5px;font-size:13px}
+  #tones{font-size:16px}
+  .swatches input{height:40px}
+  .photoActions{margin-top:12px}
+  #toneControls input[type=range]{height:22px}
+}
+@media(max-width:430px){
+  #modes:has(#toneMode:not([hidden])) button{padding-inline:5px}
+  #topTools:has(#toneMode:not([hidden])) #layers{position:absolute;top:41px;right:0}
+  #traceMode button{gap:4px}
+}
+@media(max-width:365px){.triIcon{display:none}#capture{padding-inline:6px;font-size:12px}#traceMode button{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><g fill="currentColor" stroke="none"><path d="M2 17h6v6H2zm0 8h6v6H2zm8 0h6v6h-6zm0-8h6v6h-6zm0-8h6v6h-6zm8 0h6v6h-6z" fill="#087d70"/><rect x="26" y="3" width="7" height="7" rx="1" fill="#142f44"/></g><path d="M12 30C26 30 30 17 30 8" stroke="#142f44" stroke-width="3"/></svg><h1>Raster<span>2</span>NURBS</h1></div>
+  <i class="divider"></i>
+  <label id="open" for="file">
+    <i data-icon="open"></i>Open<span class="wide"> image</span>
+    <input id="file" type="file" accept="image/*" aria-label="Open image">
+  </label>
+  <div class="pop">
+    <button id="examples" class="flat" aria-haspopup="true" aria-expanded="false" aria-controls="exampleMenu" aria-label="Examples"><i data-icon="grid"></i><span class="wide">Examples</span><i data-icon="chev"></i></button>
+    <div class="menu" id="exampleMenu" hidden>
+      <button data-sample="camera"><i data-icon="camera"></i>Camera · Tritone</button>
+      <button data-sample="rotor"><i data-icon="rotor"></i>Brake rotor</button>
+      <button data-sample="plate"><i data-icon="plate"></i>Mounting plate</button>
+      <button data-sample="summit"><i data-icon="peak"></i>Summit badge</button>
+    </div>
+  </div>
+  <div class="space"></div>
+  <button class="flat" id="help" aria-label="Help" title="Quick guide"><i data-icon="help"></i><span class="wide">Help</span></button>
+  <div id="exports" class="pop">
+    <button id="igs" class="accent" disabled><i data-icon="download"></i>Export<span class="wide"> IGES</span></button>
+    <button id="more" class="accent" aria-label="More export formats" aria-haspopup="true" aria-expanded="false" aria-controls="exportMenu" disabled><i data-icon="chev"></i></button>
+    <div class="menu right" id="exportMenu" hidden>
+      <button data-out="igs"><i data-icon="curve"></i>CAD curves <b>.igs</b></button>
+      <button data-out="svg"><i data-icon="nodes"></i>Vector artwork <b>.svg</b></button>
+      <button data-out="tritone" id="toneOut" hidden><i data-icon="photo"></i>Tritone <b>.png</b></button>
+      <button data-out="proof"><i data-icon="layers"></i>Proof overlay <b>.png</b></button>
+      <button data-out="mask"><i data-icon="mask"></i>Binary mask <b>.png</b></button>
+      <button data-out="report"><i data-icon="report"></i>Trace report <b>.json</b></button>
+    </div>
+  </div>
+</header>
+<main>
+  <div id="viewport">
+    <canvas id="view" aria-label="Trace preview. Drag to pan and use the zoom controls or pinch to magnify."></canvas>
+    <div id="topTools">
+      <div class="toolbar" id="modes" role="group" aria-label="Preview">
+        <button data-mode="source">Source</button>
+        <button data-mode="tritone" id="toneMode" hidden>Tritone</button>
+        <button data-mode="mask">Mask</button>
+        <button data-mode="overlay" aria-pressed="true">Overlay</button>
+        <button data-mode="curves">Curves</button>
+      </div>
+      <div class="toolbar" id="layers">
+        <button aria-label="Show nodes" id="nodes" aria-pressed="false" title="Curve nodes (N)"><i data-icon="nodes"></i><span class="large">Nodes</span></button>
+        <button aria-label="Show dimensions" id="dims" aria-pressed="true" title="Dimensions (D)"><i data-icon="ruler"></i></button>
+      </div>
+    </div>
+    <div id="notice" role="status">If the preview stays here, open the app link in Safari or a desktop browser. A file preview may disable the app.</div>
+    <div id="drop" hidden>Drop your image here</div>
+    <div id="bottomTools">
+      <div class="toolbar" id="zoom">
+        <button id="minus" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+        <output id="zoomValue">100%</output>
+        <button id="plus" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+        <i class="divider"></i>
+        <button id="fit" title="Fit to view (F)" aria-label="Fit to view"><i data-icon="fit"></i></button>
+      </div>
+      <div id="legend"><span><i></i>Raster</span><span><i></i>NURBS</span></div>
+    </div>
+  </div>
+  <aside>
+    <div class="section">
+      <div class="between"><h2>Trace settings</h2><button class="flat" id="reset" title="Restore all settings"><i data-icon="reset"></i>Reset</button></div>
+      <div class="photoActions">
+        <div class="switch" id="traceMode" role="group" aria-label="Trace type">
+          <button data-type="standard" aria-pressed="true">Standard</button>
+          <button data-type="tritone" aria-pressed="false"><span class="triIcon" aria-hidden="true"></span>Tritone</button>
+        </div>
+        <label id="capture"><i data-icon="camera"></i>Take photo<input type="file" id="camera" accept="image/*" capture="environment" aria-label="Take photo"></label>
+      </div>
+      <div id="standardControls">
+      <label for="preset">Preset</label>
+      <select id="preset">
+        <option value="logo">Logo</option><option value="lineart">Line art</option><option value="photo">Photo</option><option value="engraving">Engraving</option><option value="halftone">Halftone</option>
+      </select>
+      <div class="row">
+        <div><label for="ink">Foreground</label><select id="ink"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
+        <div><label for="threshold">Threshold</label><select id="threshold"><option value="auto">Auto</option><option value="manual">Manual</option><option value="local">Local mean</option></select></div>
+      </div>
+      <div id="manual" hidden><label for="cutoff">Cutoff <output id="cutoffN">128</output></label><input type="range" min="0" max="254" id="cutoff" value="128"></div>
+      </div>
+      <div id="toneControls" hidden>
+        <div class="between" id="colorHeading"><b>Three colors</b><button class="flat" id="saveTones" disabled><i data-icon="download"></i>Save PNG</button></div>
+        <div class="swatches">
+          <label><input id="shadowColor" type="color" value="#162d43">Shadows</label>
+          <label><input id="midColor" type="color" value="#769baf">Midtones</label>
+          <label><input id="lightColor" type="color" value="#fff7e6">Highlights</label>
+        </div>
+        <label for="smooth">Remove detail <output id="smoothN">55%</output></label>
+        <input type="range" min="0" max="100" id="smooth" value="55">
+        <div class="between inline"><label for="tones">Trace</label><select id="tones">
+          <option value="1">Shadows</option>
+          <option value="2">Midtones</option>
+          <option value="4">Highlights</option>
+          <option value="3">Shadows + midtones</option>
+          <option value="6">Midtones + highlights</option>
+          <option value="5">Shadows + highlights</option>
+        </select></div>
+        <details id="toneLevelControls"><summary>Tone boundaries <span id="toneValues">Auto</span></summary>
+          <label class="autoLabel"><input type="checkbox" id="autoLevels" checked>Automatic levels</label>
+          <label for="low">Shadow limit <output id="lowN"></output></label><input type="range" min="0" max="253" id="low" value="85">
+          <label for="high">Midtone limit <output id="highN"></output></label><input type="range" min="1" max="254" id="high" value="170">
+        </details>
+        <p class="toneHint">Save all three colors as a PNG. Mask shows which areas become CAD curves.</p>
+      </div>
+      <label for="detail">Curve detail <output id="detailN">65%</output></label><input type="range" min="0" max="100" id="detail" value="65">
+      <label for="sharpness">Corner sharpness <output id="sharpnessN">60%</output></label><input type="range" min="0" max="100" id="sharpness" value="60">
+      <div class="between inline"><label for="minArea" title="Remove isolated ink components smaller than this many pixels.">Minimum feature area</label>
+        <div class="inputUnit"><input id="minArea" type="number" value="4" min="0" max="100000" step="1"><span>px²</span></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="between"><h3><i data-icon="ruler"></i>Physical size</h3><div class="switch" id="unitSwitch" role="group" aria-label="Units"><button data-unit="mm" aria-pressed="true">mm</button><button data-unit="in">in</button></div></div>
+      <div class="row">
+        <div><label for="width">Canvas width</label><div class="inputUnit"><input id="width" type="number" value="120" step="any" min="0.00001" max="10000000" inputmode="decimal"><span class="unit">mm</span></div></div>
+        <div><label for="tol">Target tolerance</label><div class="inputUnit"><input id="tol" type="number" value="0.1" step="any" min="0.00000001" max="10000000" inputmode="decimal"><span class="unit">mm</span></div></div>
+      </div>
+      <div id="budget"></div>
+      <div class="between inline"><label for="origin">Origin</label><select id="origin"><option value="center">Artwork center</option><option value="bbox">Artwork lower left</option><option value="canvas">Canvas lower left</option></select></div>
+    </div>
+    <div class="section" id="check">
+      <div class="between"><h3><i data-icon="check"></i>Trace checks</h3><span id="grade" role="status">Tracing…</span></div>
+      <dl>
+        <div><dt>Closed curves</dt><dd id="loops">—</dd></div>
+        <div><dt>Holes in trace / mask</dt><dd id="holes">—</dd></div>
+        <div><dt>Fill overlap</dt><dd id="overlap">—</dd></div>
+        <div><dt>Max sampled error</dt><dd id="deviation">—</dd></div>
+      </dl>
+      <p id="notes" hidden></p>
+      <button id="details" class="flat" disabled>View full report<i data-icon="arrow"></i></button>
+    </div>
+  </aside>
+</main>
+<footer>
+  <span id="filename"><i data-icon="photo"></i><span id="name"></span></span><i class="divider"></i><span id="imageSize"></span><i class="divider wide"></i><span id="extent" class="wide"></span>
+  <div class="space"></div><span class="privacy" title="No uploads, analytics or remote dependencies"><i data-icon="shield"></i>Local processing</span>
+</footer>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="between"><h2 id="dialogTitle"></h2><button class="flat" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <div id="guide" hidden>
+    <p>Turn a high-contrast bitmap into closed, flat curves for CAD. Everything runs in this tab. Your image stays on this device.</p>
+    <h3>1. Open an image</h3><p>Tap Open to pick an image from Photos or Files. If the picker does not appear inside a preview, open the app link in Safari. You can also drop or paste an image. For HEIC or HEIF, your browser must be able to read the photo. JPEG and PNG are good alternatives.</p>
+    <p>Try a logo, gasket scan or ink drawing. Transparency is flattened onto white. Images above 4 megapixels or 4096 px per side are reduced for tracing.</p>
+    <h3>Simplify a photo</h3><p>Choose Tritone or tap Take photo on a phone. Raise Remove detail to soften textures. Tap a color to change it, or open Tone boundaries to move the cutoffs. Save PNG keeps all three colors. The Trace menu selects the areas for IGES and SVG. Two selected tones merge wherever they touch. Use Mask and Overlay to inspect the result. The camera example is an illustration.</p>
+    <h3>2. Check the outline</h3><p>Inspect the mask before the trace. Set the foreground to Dark or Light if the shapes are reversed. Use Manual to adjust the cutoff, or Local mean for uneven lighting. Reduce the minimum area to recover tiny marks. The overlay shows the fitted curves on the original raster.</p>
+    <h3>3. Set the scale</h3><p>Canvas width includes the blank margins. Dimension lines show the bounds of the curves. Tolerance checks the source pixel size and measured deviation. It does not change the fit. A passing trace measures agreement with the cleaned mask, and cannot guarantee a machining tolerance.</p>
+    <h3>4. Export and verify</h3><p>IGES contains one closed, degree-3 spline per loop. Import it in your CAD app, verify the dimensions and holes, then make a planar face and extrude. Always check for self-intersections. This tool produces 2D outlines and cannot infer 3D surfaces from a photo.</p>
+    <p class="keys">Drag to pan · Pinch or scroll to zoom · F to fit · N for nodes · D for dimensions</p>
+  </div>
+  <div id="report" hidden></div>
+  <div id="warning" hidden><p id="reason"></p><div class="actions"><button id="cancel">Cancel</button><button id="anyway" class="accent">Export for review</button></div></div>
+</dialog>
+<script type="text/plain" id="engine">
+'use strict';
+/* Three-band photo preparation. Runs in the tracing worker, at image resolution.
+   The preview is always all three bands. toneBits only changes the trace mask. */
+globalThis.tritone = (() => {
+  'use strict';
+
+  // Grayscale guided filter. Fit a local gain and bias to each neighborhood
+  // and average those coefficients before applying them to the source.
+  // Small variations are damped more than edges with high local contrast.
+  // Running column sums keep time linear even for wide smoothing windows.
+  function smoothPhoto(src,w,h,amount) {
+    if (!amount) return src;
+    const t = amount/100;
+    const r = Math.max(1,Math.round(Math.min(w,h)*0.021*t*t + 2*t));
+    const regularizer = (4 + 70*t)**2;
+    const n = src.length;
+    const gain = new Float32Array(n), bias = new Float32Array(n);
+    const out = new Uint8Array(n);
+    const colA = new Float64Array(w), colB = new Float64Array(w);
+    for (let pass=0;pass<2;pass++) {
+      colA.fill(0); colB.fill(0);
+      for (let y=-r;y<h;y++) {
+        const add=(y+r)*w, remove=(y-r-1)*w;
+        for (let x=0;x<w;x++) {
+          if (add<n) {
+            const i=add+x, v=src[i];
+            colA[x]+=pass ? gain[i] : v;
+            colB[x]+=pass ? bias[i] : v*v;
+          }
+          if (remove>=0) {
+            const i=remove+x, v=src[i];
+            colA[x]-=pass ? gain[i] : v;
+            colB[x]-=pass ? bias[i] : v*v;
+          }
+        }
+        if (y<0) continue;
+        const rows=Math.min(h,y+r+1)-Math.max(0,y-r);
+        let a=0,b=0;
+        for (let x=-r;x<w;x++) {
+          if (x+r<w) { a+=colA[x+r]; b+=colB[x+r]; }
+          if (x>r) { a-=colA[x-r-1]; b-=colB[x-r-1]; }
+          if (x<0) continue;
+          const i=y*w+x, size=rows*(Math.min(w,x+r+1)-Math.max(0,x-r));
+          if (!pass) {
+            const mean=a/size, variance=Math.max(0,b/size-mean*mean);
+            const k=variance/(variance+regularizer);
+            gain[i]=k; bias[i]=(1-k)*mean;
+          } else {
+            out[i]=Math.min(255,Math.max(0,Math.round((a*src[i]+b)/size)));
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  // A small median filter after quantization removes isolated flecks and
+  // pinholes. Count the two extreme bands in a sliding window. If neither
+  // takes a majority the median is the midtone. Clamp at the image edges.
+  function simplify(tones,w,h,r,out) {
+    const dark=new Uint16Array(w), light=new Uint16Array(w);
+    const half=(2*r+1)**2/2;
+    function row(y,sign) {
+      const start=Math.min(h-1,Math.max(0,y))*w;
+      for(let x=0;x<w;x++) {
+        const level=tones[start+x];
+        if(level===0)dark[x]+=sign;
+        if(level===2)light[x]+=sign;
+      }
+    }
+    for(let y=-r;y<r;y++)row(y,1);
+    for(let y=0;y<h;y++) {
+      row(y+r,1);
+      let a=dark[0]*r,b=light[0]*r;
+      for(let i=0;i<r;i++){a+=dark[i];b+=light[i];}
+      for(let x=0;x<w;x++) {
+        const add=Math.min(w-1,x+r),drop=Math.max(0,x-r);
+        a+=dark[add]; b+=light[add];
+        out[y*w+x]=a>half?0:b>half?2:1;
+        a-=dark[drop]; b-=light[drop];
+      }
+      row(y-r,-1);
+    }
+    tones.set(out);
+  }
+
+  // Three-class Otsu. Consider only occupied levels. In empty gaps choose
+  // the central cutoff, so the manual controls have room on either side.
+  function autoLevels(values) {
+    const hist=new Uint32Array(256);
+    for(let i=0;i<values.length;i++) hist[values[i]]++;
+    const levels=[], count=[0], sum=[0];
+    for(let v=0;v<256;v++) if(hist[v]) {
+      const k=levels.length;
+      levels.push(v);
+      count.push(count[k]+hist[v]);
+      sum.push(sum[k]+v*hist[v]);
+    }
+    const end=levels.length;
+    if (end===1) return [84,169];
+    if (end===2) {
+      const [a,b]=levels, d=b-a;
+      if (d===1) return a<128 ? [a,a+1] : [a-1,a];
+      return [a+Math.floor(d/3),a+Math.floor(2*d/3)];
+    }
+    let best=-Infinity,lo=1,hi=2;
+    for(let i=1;i<end-1;i++) {
+      const base=sum[i]**2/count[i];
+      for(let j=i+1;j<end;j++) {
+        const score=base+(sum[j]-sum[i])**2/(count[j]-count[i])+
+          (sum[end]-sum[j])**2/(count[end]-count[j]);
+        if (score>best) { best=score; lo=i; hi=j; }
+      }
+    }
+    const midpoint=k=>Math.floor((levels[k-1]+levels[k])/2);
+    return [midpoint(lo),midpoint(hi)];
+  }
+
+  // Keep binary artwork binary. Otherwise a few interpolated edge pixels
+  // could become an entire band when the source has only two values.
+  function isBinary(src) {
+    let second=-1;
+    for(let i=1;i<src.length;i++) if(src[i]!==src[0]) {
+      if(second<0) second=src[i];
+      else if(src[i]!==second) return false;
+    }
+    return true;
+  }
+
+  return function tritone(gray,w,h,opt={}) {
+    if (!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||
+        w*h>4194304||gray.length!==w*h) throw Error('Invalid photo dimensions.');
+    const {smooth=55,toneBits=1}=opt;
+    if (!Number.isInteger(smooth)||smooth<0||smooth>100) throw Error('Smoothing must be between 0 and 100.');
+    if (!Number.isInteger(toneBits)||toneBits<0||toneBits>7) throw Error('Invalid tone selection.');
+    const pixels=smoothPhoto(gray,w,h,smooth);
+    const [low,high]=opt.autoLevels===false ? [opt.low,opt.high] : autoLevels(smooth && isBinary(gray) ? gray : pixels);
+    if (!Number.isInteger(low)||!Number.isInteger(high)||low<0||high>254||low>=high)
+      throw Error('Set the dark cutoff below the light cutoff.');
+    const tones=new Uint8Array(gray.length), mask=new Uint8Array(gray.length), counts=[0,0,0];
+    for (let i=0;i<gray.length;i++) {
+      const value=pixels[i];
+      tones[i]=value<=low ? 0 : value<=high ? 1 : 2;
+    }
+    const side=Math.min(w,h);
+    const radius=Math.round(side*.012*(smooth/100)**3);
+    if(radius)simplify(tones,w,h,radius,mask);
+    for(let i=0;i<tones.length;i++) {
+      const tone=tones[i];
+      mask[i]=(toneBits>>tone)&1;
+      counts[tone]++;
+    }
+    return {tones,mask,levels:[low,high],counts};
+  };
+})();
+
+/* Grayscale, Otsu, local mean threshold, border polarity and component filter.
+   Source pixel coordinates are retained throughout the browser pipeline. */
+globalThis.prepareMask = (() => {
+  function otsu(gray) {
+    const hist = new Uint32Array(256);
+    let sum = 0, a = 0, left = 0, best = -1, cutoff = -1;
+    for (let i = 0; i < gray.length; ++i) { hist[gray[i]]++; sum += gray[i]; }
+    for (let t = 0; t < 255; ++t) {
+      a += hist[t]; left += t * hist[t];
+      const b = gray.length - a;
+      if (!a || !b) continue;
+      const between = a * b * (left / a - (sum - left) / b) ** 2;
+      if (between > best) { best = between; cutoff = t; }
+    }
+    if (cutoff < 0) throw Error('This image has no contrast. Choose a picture with distinct shapes.');
+    return cutoff;
+  }
+  // Filter ink only. Do not fill white holes or remove inner islands by area of a parent.
+  function clean(mask,w,h,minimum) {
+    if (minimum <= 1) return 0;
+    const queue = new Uint32Array(mask.length);
+    let removed = 0;
+    for (let i=0;i<mask.length;++i) {
+      if (mask[i] !== 1) continue;
+      let end = 1;
+      queue[0] = i; mask[i] = 2;
+      for (let n=0;n<end;n++) {
+        const p = queue[n], x = p % w;
+        const a = x === 0 ? 0 : -1, b = x === w-1 ? 0 : 1;
+        for (let r = Math.max(p-w,x);r <= Math.min(p+w,mask.length-1); r+=w) {
+          for (let k=r+a;k<=r+b;k++) if (mask[k] === 1) { queue[end++] = k; mask[k] = 2; }
+        }
+      }
+      if (end < minimum) {
+        removed++;
+        for (let n=0;n<end;n++) mask[queue[n]]=0;
+      }
+    }
+    for (let i=0;i<mask.length;i++) if (mask[i]) mask[i]=1;
+    return removed;
+  }
+  function local(gray,mask,w,h) {
+    const W=w+1, integral=new Uint32Array(W*(h+1)), r=25;
+    for (let y=0;y<h;++y) {
+      let line=0;
+      for (let x=0;x<w;++x) {
+        line+=gray[y*w+x];
+        integral[(y+1)*W+x+1]=integral[y*W+x+1]+line;
+      }
+    }
+    for (let y=0;y<h;++y) {
+      const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+      for (let x=0;x<w;++x) {
+        const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1);
+        const sum=integral[y1*W+x1]-integral[y0*W+x1]-integral[y1*W+x0]+integral[y0*W+x0];
+        mask[y*w+x] = gray[y*w+x]+10 < sum/((x1-x0)*(y1-y0));
+      }
+    }
+  }
+  return function prepareMask(gray,w,h,opt) {
+    if (gray.length!==w*h || w*h>4194304 || w<2 || h<2) throw Error('Choose a different image size.');
+    if(opt.tritone){
+      const {tones,mask,levels,counts}=tritone(gray,w,h,opt);
+      const removed=clean(mask,w,h,opt.minArea);
+      return {mask,tones,levels,counts,removed,notes:[]};
+    }
+    let cutoff=otsu(gray), border=0, dark=0, area=0;
+    const margin=Math.max(1,Math.round(.01*Math.min(w,h))), notes=[];
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const isDark=gray[y*w+x]<=cutoff;
+      area+=isDark;
+      if(x<margin || y<margin || x>=w-margin || y>=h-margin){border++;dark+=isDark;}
+    }
+    const light=opt.ink==='auto' ? dark/border>.5 : opt.ink==='light';
+    if(opt.ink==='auto' && (Math.abs(dark/border-.5)<.3 || light!==(area>gray.length/2)))
+      notes.push('Check the mask. Artwork near the border can confuse automatic ink selection.');
+    if(light){gray=gray.map(v=>255-v);cutoff=otsu(gray);}
+    const mask = new Uint8Array(gray.length);
+    if (opt.threshold==='manual') cutoff=opt.cutoff;
+    if (opt.threshold==='local'){
+      local(gray,mask,w,h);
+      notes.push('Local threshold can hollow out wide strokes. Inspect the mask or switch to Auto.');
+    } else for(let i=0;i<mask.length;i++) mask[i]=gray[i]<=cutoff;
+    const removed=clean(mask,w,h,opt.minArea);
+    if(!mask.includes(1) || !mask.includes(0)) throw Error('No distinct foreground. Change the threshold, reduce the speckle filter or choose another image.');
+    return {mask,removed,cutoff,light,notes};
+  };
+})();
+
+// Browser tracer. Pixel corners are integer coordinates, +Y points down.
+// This implementation needs only the binary mask. No native tracer or DOM.
+globalThis.traceMask = (() => {
+  'use strict';
+  const dx = [1,0,-1,0], dy = [0,1,0,-1];
+  const hypot = Math.hypot;
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
+  const diff = (a,b) => [a[0]-b[0],a[1]-b[1]];
+  const len = p => hypot(p[0],p[1]);
+  const offset = (p,v,t) => [p[0]+t*v[0],p[1]+t*v[1]];
+  const unit = p => { const d = len(p)||1; return [p[0]/d,p[1]/d]; };
+  const line = (a,b) => [a,offset(a,diff(b,a),1/3),offset(b,diff(a,b),1/3),b];
+  const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
+  function tooBusy() {
+    throw Error('Too many edges to trace. Crop the image, remove speckles or simplify the mask.');
+  }
+
+  // Trace oriented unit edges, keeping ink on the right. At a diagonal
+  // touch the left turn makes ink 8-connected and paper 4-connected.
+  // Every row is an exact containment scan through pixel centers. A stack
+  // gives nesting depth without comparing every loop to every other loop.
+  function follow(mask,w,h,visit) {
+    const stride = w+1, mark = new Uint16Array(stride*h);
+    const ink = (x,y) => x>=0 && y>=0 && x<w && y<h && mask[y*w+x];
+    let n=0, edges=0;
+    const stack=[];
+    for (let row=0;row<h;row++) {
+      let last=0;
+      for (let col=0;col<=w;col++) {
+        const next=col<w ? mask[row*w+col] : 0;
+        if (next===last) continue;
+        if (next!==0 && next!==1) throw Error('Expected a binary 0/1 mask.');
+        last=next;
+        let id=mark[row*stride+col];
+        if (!id) {
+          if (++n>8192) tooBusy();
+          id=n;
+          const sx=col, sy=row+next, sd=next?3:1;
+          let x=sx,y=sy,d=sd;
+          const path=[];
+          do {
+            if (++edges>500000) tooBusy();
+            path.push([x,y]);
+            if (d&1) mark[(d===1?y:y-1)*stride+x]=id;
+            x+=dx[d]; y+=dy[d];
+            const xL=x-(d>=2?1:0), yL=y-(d===0 || d===3?1:0);
+            const xR=xL-dy[d], yR=yL+dx[d];
+            if (ink(xL,yL)) {
+              if (!ink(xR,yR)) path[path.length-1].pinchNext=true;
+              d=(d+3)&3;
+            } else if (!ink(xR,yR)) d=(d+1)&3;
+          } while (x!==sx || y!==sy || d!==sd);
+          visit(path,stack.length);
+        }
+        if (stack[stack.length-1]===id) stack.pop(); else stack.push(id);
+      }
+      if (stack.length) throw Error('An outline could not be closed. Check the mask.');
+    }
+  }
+
+  // Least-squares circle through the midpoints of the crossed edges.
+  // Accept only when the whole contour agrees within raster uncertainty.
+  function circle(path,detail) {
+    const n=path.length;
+    if (n<24) return null;
+    let cx=0,cy=0;
+    for (const p of path) { cx+=p[0]; cy+=p[1]; }
+    cx/=n; cy/=n;
+    let xx=0,xy=0,yy=0,xr=0,yr=0;
+    for (let i=0;i<n;i++) {
+      const a=path[i],b=path[(i+1)%n];
+      const x=.5*(a[0]+b[0])-cx, y=.5*(a[1]+b[1])-cy, r2=x*x+y*y;
+      xx+=x*x; xy+=x*y; yy+=y*y; xr+=x*r2; yr+=y*r2;
+    }
+    const det=2*(xx*yy-xy*xy);
+    if (det<=0) return null;
+    const u=(xr*yy-yr*xy)/det,v=(yr*xx-xr*xy)/det;
+    cx+=u; cy+=v;
+    let r=Math.sqrt((xx+yy)/n+u*u+v*v);
+    if (!(r>2.5)) return null;
+    const limit=.83-.14*detail;
+    let low=0,high=Infinity;
+    for (let i=0;i<n;i++) {
+      const a=path[i],b=path[(i+1)%n];
+      const x=(a[0]+b[0])/2-cx,y=(a[1]+b[1])/2-cy;
+      if (Math.abs(hypot(x,y)-r)>limit || a.pinchNext) return null;
+      // If an exact radius interval separates the two adjacent pixel
+      // centers at every edge, prefer its midpoint over the mean radius.
+      const offset=a[0]===b[0]?Math.abs(x):Math.abs(y);
+      low=Math.max(low,x*x+y*y+.25-offset);
+      high=Math.min(high,x*x+y*y+.25+offset);
+    }
+    if (low<high) r=Math.sqrt((low+high)/2);
+    const m=r>120?8:4, angle=2*Math.PI/m, k=4/3*Math.tan(angle/4);
+    const segs=[];
+    let a=[cx+r,cy];
+    for (let i=1;i<=m;i++) {
+      const b=i===m?segs[0][0]:[cx+r*Math.cos(i*angle),cy+r*Math.sin(i*angle)];
+      segs.push([a,offset(a,[cy-a[1],a[0]-cx],k),offset(b,[cy-b[1],b[0]-cx],-k),b]);
+      a=b;
+    }
+    return segs;
+  }
+
+  // Suppress one-pixel stairs by comparing the turn over two lengths.
+  function corners(path,sharp) {
+    const n=path.length;
+    const score=new Float32Array(n), locks=new Uint8Array(n);
+    const r=Math.min(3,Math.floor(n/4)), s=Math.min(7,Math.floor(n/4));
+    function turn(i,k) {
+      const a=diff(path[i],path[(i+n-k)%n]),b=diff(path[(i+k)%n],path[i]);
+      return 1-clamp(dot(a,b)/(len(a)*len(b)||1),-1,1);
+    }
+    const threshold=1-Math.cos(1.36-.83*sharp);
+    for (let i=0;i<n;i++) {
+      const a=path[(i+n-1)%n],p=path[i],b=path[(i+1)%n];
+      if (a[0]===b[0] || a[1]===b[1]) continue;
+      const v=.48*turn(i,r)+.52*turn(i,s);
+      if (v>=threshold || (turn(i,2)===1 && v>.32)) score[i]=v+.1*turn(i,2);
+    }
+    for (let i=0;i<n;i++) if (score[i]) {
+      let best=true;
+      for (let k=1;k<=2;k++) {
+        const prev=(i+n-k)%n,next=(i+k)%n;
+        if (score[i]<score[prev] || score[i]<score[next] ||
+            (score[i]===score[prev] && prev<i) || (score[i]===score[next] && next<i)) best=false;
+      }
+      if (best) locks[i]=1;
+    }
+    return locks;
+  }
+
+  function smooth(path,locks,detail) {
+    const n=path.length, out=[];
+    const radius=detail>.85?2:detail>.45?3:4;
+    const weights=[[1],[2,1],[6,4,1],[20,15,6,1],[70,56,28,8,1]];
+    for (let i=0;i<n;i++) {
+      let r=0;
+      while (r<radius && !locks[(i+n-r)%n] && !locks[(i+r)%n]) r++;
+      if (!r) { out.push(path[i]); continue; }
+      const weight=weights[r];
+      let x=path[i][0]*weight[0], y=path[i][1]*weight[0];
+      for (let d=1;d<=r;d++) {
+        const a=path[(i+n-d)%n], b=path[(i+d)%n];
+        x+=(a[0]+b[0])*weight[d]; y+=(a[1]+b[1])*weight[d];
+      }
+      out.push([x/(1<<(2*r)),y/(1<<(2*r))]);
+    }
+    return out;
+  }
+
+  // Given a run between two detected corners, fit a straight line to
+  // edge midpoints. Intersect adjacent lines to recover oblique vertices
+  // instead of preserving the arbitrary phase of the pixel staircase.
+  function polishLines(path,p,cuts,locks,detail) {
+    const n=path.length, fits=[];
+    const limit=.69-.16*detail;
+    for (let j=1;j<cuts.length;j++) {
+      const first=cuts[j-1],last=cuts[j], size=last-first;
+      fits.push(null);
+      if (size<6 || !locks[first%n] || !locks[last%n] ||
+          path[(first+n-1)%n].pinchNext || path[(last+n-1)%n].pinchNext) continue;
+      let x=0,y=0,xx=0,xy=0,yy=0;
+      for (let i=first;i<last;i++) {
+        const a=path[i%n],b=path[(i+1)%n];
+        const u=(a[0]+b[0])/2,v=(a[1]+b[1])/2;
+        x+=u; y+=v; xx+=u*u; xy+=u*v; yy+=v*v;
+      }
+      x/=size; y/=size;
+      const angle=.5*Math.atan2(2*(xy-size*x*y),xx-yy-size*(x*x-y*y));
+      const u=-Math.sin(angle), v=Math.cos(angle), z=u*x+v*y;
+      let max=0;
+      for (let i=first;i<last;i++) {
+        const a=path[i%n],b=path[(i+1)%n];
+        max=Math.max(max,Math.abs(u*(a[0]+b[0])/2+v*(a[1]+b[1])/2-z));
+      }
+      if (max<=limit) fits[j-1]=[u,v,z];
+    }
+    const m=fits.length;
+    for (let j=0;j<m;j++) {
+      const a=fits[(j+m-1)%m],b=fits[j];
+      if (!a || !b) continue;
+      const d=a[0]*b[1]-a[1]*b[0];
+      if (Math.abs(d)<.16) continue;
+      const pos=[(a[2]*b[1]-b[2]*a[1])/d,(a[0]*b[2]-b[0]*a[2])/d];
+      const i=cuts[j];
+      if (len(diff(pos,p[i]))<.87) p[i]=pos;
+    }
+    return fits.map((f,j)=>f && [cuts[j],cuts[j+1]].every(i=>
+      Math.abs(f[0]*p[i%n][0]+f[1]*p[i%n][1]-f[2])<.08));
+  }
+
+  // Fit piecewise cubic Beziers with shared tangent directions at smooth
+  // joins. Each least-squares solve has two unknowns, the handle lengths.
+  // Reproject onto the curve before subdividing to reduce parameter bias.
+  function fit(path,detail,sharp) {
+    const n=path.length, bends=[];
+    for (let i=0;i<n;i++) {
+      const a=path[(i+n-1)%n],b=path[(i+1)%n];
+      if (a[0]!==b[0] && a[1]!==b[1]) bends.push(i);
+    }
+    const orthogonal = bends.every((i,j)=>(bends[(j+1)%bends.length]+n-i)%n>=2);
+    if ((bends.length===4 || orthogonal) && !path.some(a=>a.pinchNext)) {
+      if (bends.length>60000) tooBusy();
+      return bends.map((i,k)=>line(path[i],path[bends[(k+1)%bends.length]]));
+    }
+    const round=circle(path,detail);
+    if (round) return round;
+    const locks=corners(path,sharp);
+    // Separate the two visits to a diagonal contact. The shift always
+    // points into the paper quadrant, leaving a narrow ink bridge.
+    for (let i=0;i<n;i++) if (path[(i+n-1)%n].pinchNext) {
+      const a=path[(i+n-1)%n],b=path[(i+1)%n],q=path[i];
+      q[0]=(a[0]+2*q[0]+b[0])*.25;
+      q[1]=(a[1]+2*q[1]+b[1])*.25;
+      locks[i]=1;
+    }
+    const p=smooth(path,locks,detail), cuts=[];
+    for (let i=0;i<n;i++) if (locks[i]) cuts.push(i);
+    if (!cuts.length) cuts.push(0);
+    if (cuts.length===1) cuts.push((cuts[0]+Math.floor(n/2))%n);
+    cuts.sort((a,b)=>a-b); cuts.push(cuts[0]+n);
+    const straightRuns=polishLines(path,p,cuts,locks,detail);
+    const arc=new Float64Array(n+1), ts=new Float64Array(n+1), segs=[];
+    for (let i=1;i<=n;i++) arc[i]=arc[i-1]+len(diff(p[i%n],p[i-1]));
+    const dist=i=>i<n?arc[i]:arc[n]+arc[i-n];
+    const eps=.23+1.05*(1-detail)**1.32;
+    // A low error on the smoothed path can still hide a poorly placed
+    // line or arc. Also constrain the distance from original grid vertices.
+    // Leave some margin for the independent flattened-curve fit check.
+    const edgeLimit=.73+(.65-detail)*(detail<.65?.56:.14);
+    function tangent(i,dir) {
+      i=i%n;
+      const oneSided=locks[i];
+      function end(sign) {
+        if (oneSided && sign!==dir) return p[i];
+        let j=i;
+        for (let k=0;k<Math.min(6,Math.floor(n/4));k++) {
+          j=(j+n+sign)%n;
+          if (locks[j]) break;
+        }
+        return p[j];
+      }
+      return unit(diff(end(1),end(-1)));
+    }
+    function solve(lo,hi) {
+      if (segs.length>60000) tooBusy();
+      const a=p[lo%n],b=p[hi%n],chord=diff(b,a), length=len(chord);
+      const span=hi-lo, total=dist(hi)-dist(lo);
+      if (span===1) { if (length>1e-8) segs.push(line(a,b)); return; }
+      let straight=length>1e-6, last=0;
+      for (let k=1;k<span;k++) {
+        const d=diff(p[(lo+k)%n],a);
+        const t=dot(d,chord)/(length*length||1);
+        if (t<last || t>1 || Math.abs(d[0]*chord[1]-d[1]*chord[0])>Math.min(.32,eps)*length) straight=false;
+        if (straight) {
+          const [rx,ry]=path[(lo+k)%n];
+          if (Math.abs((rx-a[0])*chord[1]-(ry-a[1])*chord[0])>edgeLimit*length) straight=false;
+        }
+        last=t;
+        ts[k]=(dist(lo+k)-dist(lo))/(total||1);
+      }
+      if (straight) { segs.push(line(a,b)); return; }
+      const u=tangent(lo,1),v=tangent(hi,-1);
+      const uv=dot(u,v);
+      ts[0]=0; ts[span]=1;
+      let split=Math.floor(span/2),best=Infinity;
+      if (length>1e-6 && total<2.2*length) for (let pass=0;pass<5;pass++) {
+        let aa=0,ab=0,bb=0,ax=0,bx=0;
+        for (let k=1;k<span;k++) {
+          const q=p[(lo+k)%n],t=ts[k],s=1-t;
+          const c=3*s*s*t,d=-3*s*t*t,f=t*t*(3-2*t);
+          const x=q[0]-a[0]-f*chord[0],y=q[1]-a[1]-f*chord[1];
+          aa+=c*c; ab+=c*d*uv; bb+=d*d;
+          ax+=c*(x*u[0]+y*u[1]); bx+=d*(x*v[0]+y*v[1]);
+        }
+        const det=aa*bb-ab*ab;
+        let l=length/3,r=l;
+        if (det>1e-12) {
+          l=clamp((ax*bb-bx*ab)/det,length*.08,length*.95);
+          r=clamp((bx*aa-ax*ab)/det,length*.08,length*.95);
+        }
+        const c=offset(a,u,l),d=offset(b,v,-r);
+        let maxErr=-1, at=1;
+        for (let k=1;k<span;k++) {
+          const t=ts[k],s=1-t,q=p[(lo+k)%n];
+          const x=s*s*s*a[0]+3*s*s*t*c[0]+3*s*t*t*d[0]+t*t*t*b[0]-q[0];
+          const y=s*s*s*a[1]+3*s*s*t*c[1]+3*s*t*t*d[1]+t*t*t*b[1]-q[1];
+          const vx=3*(s*s*(c[0]-a[0])+2*t*s*(d[0]-c[0])+t*t*(b[0]-d[0]));
+          const vy=3*(s*s*(c[1]-a[1])+2*t*s*(d[1]-c[1])+t*t*(b[1]-d[1]));
+          // Use only the normal component. A tangential displacement
+          // represents a parameter change, not a geometric fit error.
+          const raw=path[(lo+k)%n];
+          const cross=(x+q[0]-raw[0])*vy-(y+q[1]-raw[1])*vx;
+          const normal2=cross*cross/(vx*vx+vy*vy||1);
+          const err=Math.max(x*x+y*y, normal2*(eps*eps)/(edgeLimit*edgeLimit));
+          if (err>maxErr) { maxErr=err; at=k; }
+          ts[k]=clamp(t-(x*vx+y*vy)/(vx*vx+vy*vy||1),ts[k-1],ts[k+1]);
+        }
+        if (maxErr<=eps*eps) { segs.push([a,c,d,b]); return; }
+        if (maxErr>=best*.999) break;
+        best=maxErr; split=at;
+        if (maxErr>64*eps*eps) break;
+      }
+      const min=Math.ceil(span*.2);
+      split=lo+clamp(split,min,span-min);
+      solve(lo,split); solve(split,hi);
+    }
+    for (let k=1;k<cuts.length;k++) {
+      if (straightRuns[k-1]) segs.push(line(p[cuts[k-1]],p[cuts[k]%n]));
+      else solve(cuts[k-1],cuts[k]);
+    }
+    return segs;
+  }
+
+  return function traceMask(mask,w,h,opt={}) {
+    if (!(w>0 && h>0 && Number.isInteger(w) && Number.isInteger(h) && mask.length===w*h && w*h<=4194304)) throw Error('Invalid mask dimensions.');
+    const detail=clamp(opt.detail??.65,0,1),sharp=clamp(opt.sharpness??.6,0,1);
+    if (!Number.isFinite(detail) || !Number.isFinite(sharp)) throw Error('Invalid trace settings.');
+    let count=0;
+    const loops=[];
+    follow(mask,w,h,(path,depth)=>{
+      const segments=fit(path,detail,sharp);
+      count+=segments.length;
+      if (count>60000) tooBusy();
+      if (segments.length<2) throw Error('An outline collapsed. Increase detail or remove tiny speckles.');
+      loops.push({depth,segments});
+    });
+    if (!loops.length) throw Error('No outlines found. Adjust the threshold or try the opposite polarity.');
+    return loops;
+  };
+})();
+
+// Distances are in original image pixels. The reference is the cleaned binary
+// mask. Neither contour depth nor winding is used to reconstruct its fill.
+globalThis.measureFit = (() => {
+  'use strict';
+  const TOO_COMPLEX = 'Too much edge detail to check. Increase the minimum feature area or crop the image.';
+  const LIMIT = 500000, STEP = 0.25, FLATNESS = 1 / 64;
+
+  // Packed line segments, with separate limits for perimeter and complexity.
+  class Edges {
+    constructor() {
+      this.data = new Float64Array(4096);
+      this.length = this.samples = 0;
+    }
+    add(x, y, u, v) {
+      const len = Math.hypot(x - u, y - v);
+      if (!len) return;
+      this.samples += Math.ceil(len / STEP);
+      if (this.length >= LIMIT * 4 || this.samples > 6 * LIMIT)
+        throw new Error(TOO_COMPLEX);
+      if (this.length === this.data.length) {
+        const a = new Float64Array(2 * this.length);
+        a.set(this.data);
+        this.data = a;
+      }
+      const a = this.data, i = this.length;
+      a[i] = x; a[i + 1] = y; a[i + 2] = u; a[i + 3] = v;
+      this.length += 4;
+    }
+  }
+
+  // Each exposed side is a unit edge. This includes the outside of a mark
+  // touching the image border. All sides are directed with ink on the right.
+  function pixelEdges(mask, w, h) {
+    const edges = new Edges();
+    for (let y = 0, i = 0; y < h; ++y) {
+      for (let x = 0; x < w; ++x, ++i) {
+        if (!mask[i]) continue;
+        if (!y || !mask[i - w]) edges.add(x, y, x + 1, y);
+        if (x + 1 === w || !mask[i + 1]) edges.add(x + 1, y, x + 1, y + 1);
+        if (y + 1 === h || !mask[i + w]) edges.add(x + 1, y + 1, x, y + 1);
+        if (!x || !mask[i - 1]) edges.add(x, y + 1, x, y);
+      }
+    }
+    if (!edges.length) throw new Error('No foreground pixels to compare.');
+    return edges;
+  }
+
+  function dist2(x, y, x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const length2 = dx * dx + dy * dy;
+    const t = length2 ? Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / length2)) : 0;
+    return (x - x0 - t * dx) ** 2 + (y - y0 - t * dy) ** 2;
+  }
+
+  // A Bézier is inside its control hull. Both controls must be within
+  // FLATNESS of the finite chord, including in the case of a folded curve.
+  function curveEdges(loops) {
+    const edges = new Edges();
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    function flatten(a, b, c, d, depth) {
+      if (depth > 24) throw new Error(TOO_COMPLEX);
+      if (dist2(b[0], b[1], a[0], a[1], d[0], d[1]) <= FLATNESS ** 2 &&
+          dist2(c[0], c[1], a[0], a[1], d[0], d[1]) <= FLATNESS ** 2) {
+        edges.add(a[0], a[1], d[0], d[1]);
+        return;
+      }
+      const e = mid(a, b), f = mid(b, c), g = mid(c, d);
+      const p = mid(e, f), q = mid(f, g), m = mid(p, q);
+      flatten(a, e, p, m, depth + 1);
+      flatten(m, q, g, d, depth + 1);
+    }
+    for (const loop of loops) {
+      for (const s of loop.segments) {
+        if (s.length !== 4 || s.some(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1])))
+          throw new Error('Invalid cubic control point.');
+        flatten(s[0], s[1], s[2], s[3], 0);
+      }
+    }
+    if (!edges.length) throw new Error('No curves to compare.');
+    return edges;
+  }
+
+  // Half-open scanline intervals count shared vertices exactly once. Check
+  // coverage at pixel centers, XORing all contours in one operation.
+  function render(edges, w, h) {
+    const rows = Array.from({length: h}, () => []);
+    const a = edges.data, fill = new Uint8Array(w * h);
+    for (let i = 0; i < edges.length; i += 4) {
+      const x = a[i], y = a[i + 1], u = a[i + 2], v = a[i + 3];
+      const start = Math.max(0, Math.ceil(Math.min(y, v) - 0.5));
+      const end = Math.min(h, Math.ceil(Math.max(y, v) - 0.5));
+      for (let j = start; j < end; ++j)
+        rows[j].push(x + (u - x) * ((j + 0.5 - y) / (v - y)));
+    }
+    for (let j = 0; j < h; ++j) {
+      const xs = rows[j].sort((a, b) => a - b);
+      if (xs.length % 2) throw new Error('Open curve detected during the fill check.');
+      for (let i = 0; i < xs.length; i += 2) {
+        const l = Math.max(0, Math.ceil(xs[i] - 0.5));
+        const r = Math.min(w, Math.ceil(xs[i + 1] - 0.5));
+        if (r > l) fill.fill(1, j * w + l, j * w + r);
+      }
+    }
+    return fill;
+  }
+
+  // A hole is a four-connected background region disconnected from the frame.
+  function holes(mask, w, h, visited, stack) {
+    visited.set(mask);
+    let count = 0;
+    for (let i = 0; i < visited.length; ++i) {
+      if (visited[i]) continue;
+      let internal = true, top = 0;
+      visited[i] = 1;
+      stack[top++] = i;
+      while (top) {
+        const k = stack[--top], x = k % w;
+        if (!x || x + 1 === w || k < w || k >= mask.length - w) internal = false;
+        if (x && !visited[k - 1]) { visited[k - 1] = 1; stack[top++] = k - 1; }
+        if (x + 1 < w && !visited[k + 1]) { visited[k + 1] = 1; stack[top++] = k + 1; }
+        if (k >= w && !visited[k - w]) { visited[k - w] = 1; stack[top++] = k - w; }
+        if (k < mask.length - w && !visited[k + w]) { visited[k + w] = 1; stack[top++] = k + w; }
+      }
+      if (internal) ++count;
+    }
+    return count;
+  }
+
+  // Split by segment center along the longer axis. Indexing the finite
+  // segments avoids a whole-pixel rounding error or a half-pixel correction.
+  function nearest(edges) {
+    const a = edges.data;
+    function split(start, end, level) {
+      let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+      for (let i = start; i < end; i += 4) {
+        l = Math.min(l, a[i], a[i + 2]); r = Math.max(r, a[i], a[i + 2]);
+        t = Math.min(t, a[i + 1], a[i + 3]); b = Math.max(b, a[i + 1], a[i + 3]);
+      }
+      const node = {l, r, t, b, start, end, left: null, right: null};
+      if (end - start <= 32) return node;
+      if (level > 48) throw new Error(TOO_COMPLEX);
+      const axis = r - l >= b - t ? 0 : 1, sum = axis ? t + b : l + r;
+      let m = start;
+      for (let i = start; i < end; i += 4) {
+        if (a[i + axis] + a[i + axis + 2] >= sum) continue;
+        for (let j = 0; j < 4; ++j) {
+          const tmp = a[i + j]; a[i + j] = a[m + j]; a[m + j] = tmp;
+        }
+        m += 4;
+      }
+      if (m === start || m === end) m = start + 4 * Math.floor((end - start) / 8);
+      node.left = split(start, m, level + 1);
+      node.right = split(m, end, level + 1);
+      return node;
+    }
+    const root = split(0, edges.length, 0);
+    function box2(x, y, n) {
+      return Math.max(0, n.l - x, x - n.r) ** 2 + Math.max(0, n.t - y, y - n.b) ** 2;
+    }
+    let visits = 0;
+    function search(x, y, n, best) {
+      if (++visits > 150000000) throw new Error(TOO_COMPLEX);
+      if (!n.left) {
+        for (let i = n.start; i < n.end && best; i += 4)
+          best = Math.min(best, dist2(x, y, a[i], a[i + 1], a[i + 2], a[i + 3]));
+        return best;
+      }
+      const d1 = box2(x, y, n.left), d2 = box2(x, y, n.right);
+      if (d1 < d2) {
+        if (d1 < best) best = search(x, y, n.left, best);
+        if (d2 < best) best = search(x, y, n.right, best);
+      } else {
+        if (d2 < best) best = search(x, y, n.right, best);
+        if (d1 < best) best = search(x, y, n.left, best);
+      }
+      return best;
+    }
+    return (x, y) => Math.sqrt(search(x, y, root, Infinity));
+  }
+
+  function deviation(from, to) {
+    const a = from.data, distance = nearest(to);
+    const samples = new Float64Array(from.samples);
+    let max = -1, worst, k = 0;
+    for (let i = 0; i < from.length; i += 4) {
+      const x = a[i], y = a[i + 1], dx = a[i + 2] - x, dy = a[i + 3] - y;
+      const n = Math.ceil(Math.hypot(dx, dy) / STEP);
+      for (let j = 0; j < n; ++j) {
+        const u = x + dx * (j / n), v = y + dy * (j / n), d = distance(u, v);
+        samples[k++] = d;
+        if (d > max) { max = d; worst = [u, v]; }
+      }
+    }
+    samples.sort();
+    const p = (samples.length - 1) * 0.999, i = Math.floor(p);
+    const p999 = samples[i] + (p - i) * (samples[Math.ceil(p)] - samples[i]);
+    return {p999, max, worst};
+  }
+
+  return function measureFit(mask, w, h, loops) {
+    if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0 ||
+        mask.length !== w * h || w * h > 4194304)
+      throw new Error('The fit check needs a valid mask of up to 4 megapixels.');
+    const source = pixelEdges(mask, w, h), curves = curveEdges(loops);
+    const filled = render(curves, w, h);
+    let intersection = 0, union = 0;
+    for (let i = 0; i < mask.length; ++i) {
+      if (mask[i] || filled[i]) ++union;
+      if (mask[i] && filled[i]) ++intersection;
+    }
+    const iou = intersection / union;
+    const visited = new Uint8Array(mask.length), stack = new Int32Array(mask.length);
+    const sourceHoles = holes(mask, w, h, visited, stack);
+    const renderedHoles = holes(filled, w, h, visited, stack);
+    const f = deviation(curves, source), r = deviation(source, curves);
+    const {max, worst} = f.max >= r.max ? f : r;
+    const p = Math.max(f.p999, r.p999), notes = [];
+    if (sourceHoles !== renderedHoles)
+      notes.push('The mask has ' + sourceHoles + ' holes and the trace has ' + renderedHoles + '.');
+    if (iou < 0.985) notes.push('Fill overlap is below 98.5%. Try increasing detail.');
+    if (p > 2 || max > 5) notes.push('Edge deviation exceeds the fit limit. Inspect the marked area.');
+    const grade = notes.length ? 'fail' : p > 0.75 ? 'warn' : 'pass';
+    if (grade === 'warn') notes.push('Some edges differ by more than 0.75 px. Check the overlay.');
+    if (grade !== 'pass' && r.p999 > 2 * f.p999)
+      notes.push('A feature may be missing from the trace.');
+    return {grade, iou, sourceHoles, renderedHoles, forward: f.p999, reverse: r.p999, max, worst, notes};
+  };
+})();
+
+// Port of raster2nurbs 2.0 geometry.py, iges.py and core.py (MIT).
+// One planar, nonperiodic, closed IGES type 126 per contour.
+(() => {
+  'use strict';
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  // Include the interior roots of B'(t). Control points alone overstate the size.
+  function extend(bounds, s, axis) {
+    const a = s[0][axis], b = s[1][axis], c = s[2][axis], d = s[3][axis];
+    const A = d - 3*c + 3*b - a, B = 2*(a - 2*b + c), C = b - a;
+    let lo = Math.min(a, d), hi = Math.max(a, d);
+    function evaluate(t) {
+      if (t > 0 && t < 1) {
+        const u = 1-t, v = u*u*u*a + 3*u*u*t*b + 3*u*t*t*c + t*t*t*d;
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+    }
+    if (A === 0) {
+      if (B !== 0) evaluate(-C/B);
+    } else {
+      const disc = B*B - 4*A*C;
+      if (disc >= 0) {
+        const q = -0.5 * (B + (B < 0 ? -1 : 1) * Math.sqrt(disc));
+        evaluate(q/A);
+        if (q !== 0) evaluate(C/q);
+      }
+    }
+    bounds[axis] = Math.min(bounds[axis], lo);
+    bounds[axis+2] = Math.max(bounds[axis+2], hi);
+  }
+
+  function model(loops, w, h, {width, units, origin = 'center'}) {
+    check(['in', 'mm'].includes(units), 'Choose millimeters or inches.');
+    check(['center', 'bbox', 'canvas'].includes(origin), 'Choose a valid origin.');
+    check([w, h, width].every(x => Number.isFinite(x) && x > 0), 'Enter a positive canvas width.');
+    check(loops.length, 'No closed contours to export.');
+    const scale = width/w, bounds = [Infinity, Infinity, -Infinity, -Infinity];
+    const curves = loops.map(({depth, segments}) => {
+      const n = segments.length;
+      check(n && Number.isInteger(depth) && depth >= 0, 'Invalid contour or nesting depth.');
+      const ctrl = [];
+      let area = 0;
+      const [ox, oy] = segments[0][0];
+      const cross = (p,q) => (p[0]-ox)*(q[1]-oy) - (p[1]-oy)*(q[0]-ox);
+      for (let i = 0; i < n; ++i) {
+        const s = segments[i];
+        check(s.length === 4 && s.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1])),
+          'Invalid cubic control point.');
+        const end = segments[(i+1)%n][0];
+        check(Math.hypot(end[0]-s[3][0], end[1]-s[3][1]) < 1e-6, 'A contour is open.');
+        const [a,b,c,d] = [s[0], s[1], s[2], end].map(([x,y]) => [x*scale, (h-y)*scale]);
+        extend(bounds, [a,b,c,d], 0);
+        extend(bounds, [a,b,c,d], 1);
+        ctrl.push(a,b,c);
+        // Exact integral of 10(x dy - y dx) for this cubic in image coordinates.
+        area += 6*(cross(s[0],s[1])+cross(s[2],end)) + cross(s[0],end)
+              + 3*(cross(s[0],s[2])+cross(s[1],s[2])+cross(s[1],end));
+      }
+      check(Number.isFinite(area) && area !== 0, 'A contour has zero area.');
+      ctrl.push(ctrl[0].slice());
+      // Y flips on export. Exterior curves must wind CCW in CAD coordinates.
+      if ((area < 0) !== (depth%2 === 0)) ctrl.reverse();
+      return {depth, n, ctrl};
+    });
+    const [x0,y0,x1,y1] = bounds;
+    const [dx,dy] = origin === 'canvas' ? [0,0] : origin === 'bbox' ? [x0,y0] : [(x0+x1)/2,(y0+y1)/2];
+    for (const {ctrl} of curves) for (const p of ctrl) {
+      p[0] -= dx;
+      p[1] -= dy;
+    }
+    return {
+      curves, units,
+      bounds:[x0-dx,y0-dy,x1-dx,y1-dy],
+      pixelBounds:[x0/scale,h-y1/scale,x1/scale,h-y0/scale]
+    };
+  }
+
+  function number(x) {
+    check(Number.isFinite(x) && Math.abs(x) < 1e12, 'Coordinate outside the export range.');
+    return String(+x.toFixed(9));
+  }
+  function real(x) {
+    const s = number(x);
+    if (s.includes('e')) return s.replace('e','E');
+    return s.includes('.') ? s : s+'.0';
+  }
+  function svgText({curves, units, bounds:[x0,y0,x1,y1]}) {
+    const width = number(x1-x0), height = number(y1-y0);
+    check(+width > 0 && +height > 0, 'Increase the output size.');
+    const paths = curves.map(({ctrl}) => {
+      const points = ctrl.map(([x,y]) => number(x-x0)+' '+number(y1-y));
+      return 'M '+points[0]+' C '+points.slice(1).join(' ')+' Z';
+    });
+    return '<?xml version="1.0" encoding="UTF-8"?>\n'
+      + '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+units+'" height="'+height+units
+      + '" viewBox="0 0 '+width+' '+height+'">\n<path fill="#000" fill-rule="evenodd" d="'
+      + paths.join(' ')+'"/>\n</svg>\n';
+  }
+
+  const field = (value, size=8) => String(value).padStart(size);
+  const record = (body, type, i) => body.padEnd(72)+type+field(i,7);
+  const text = s => s.length+'H'+s;
+  function pack(tokens, width) {
+    const lines = [];
+    let line = '';
+    for (let i=0; i<tokens.length; ++i) {
+      const entry = tokens[i]+(i+1===tokens.length ? ';' : ',');
+      check(entry.length <= width, 'Oversized IGES field.');
+      if (line.length+entry.length > width) {
+        lines.push(line);
+        line = '';
+      }
+      line += entry;
+    }
+    lines.push(line);
+    return lines;
+  }
+
+  function igesText({curves, units}, name) {
+    const title = 'Raster2NURBS';
+    const file = (String(name || '').replace(/[^A-Za-z0-9._ -]/g,'_').trim().slice(0,48) || title)+'.igs';
+    const stamp = text(new Date().toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','.'));
+    const D = [], P = [];
+    let maxCoord = 1;
+    for (const {n, depth, ctrl} of curves) {
+      const de = D.length+1, start = P.length+1;
+      const params = [126, 3*n, 3, 1, 1, 1, 0];
+      // Fully clamped ends, interior multiplicity three for independent cubic spans.
+      params.push('0.0','0.0','0.0','0.0');
+      for (let j=1; j<n; ++j) params.push(j+'.0',j+'.0',j+'.0');
+      params.push(n+'.0',n+'.0',n+'.0',n+'.0');
+      for (let j=0; j<ctrl.length; ++j) params.push('1.0');
+      for (const [x,y] of ctrl) {
+        maxCoord = Math.max(maxCoord, Math.abs(x), Math.abs(y));
+        params.push(real(x),real(y),'0.0');
+      }
+      params.push('0.0',n+'.0','0.0','0.0','1.0');
+      const lines = pack(params,64);
+      for (const line of lines) P.push(record(line.padEnd(65)+field(de,7),'P',P.length+1));
+      const row = cells => cells.map(v=>field(v)).join('');
+      D.push(record(row([126,start,0,0,depth,0,0,0,'00000000']),'D',de));
+      D.push(record(row([126,0,0,lines.length,0,'','','',0]),'D',de+1));
+    }
+    const globals = ['1H,','1H;',text(title),text(file),text(title),text('Web'),
+      32,38,6,308,15,text(title),'1.0',units==='mm' ? 2 : 1,text(units.toUpperCase()),
+      1,'1.0',stamp,'0.000001',real(maxCoord),text(title),'',11,0,stamp];
+    const G = pack(globals,72).map((line,i)=>record(line,'G',i+1));
+    const counts = 'S'+field(1,7)+'G'+field(G.length,7)+'D'+field(D.length,7)+'P'+field(P.length,7);
+    return [record(title,'S',1),...G,...D,...P,record(counts,'T',1)].join('\n')+'\n';
+  }
+
+  // Re-read the final text. A structural pass does not certify CAD operations.
+  function validate(igs, {curves, units}) {
+    try {
+      const sections = {S:[],G:[],D:[],P:[],T:[]};
+      let order = '';
+      const lines = igs.split(/\r?\n/);
+      if (lines[lines.length-1] === '') lines.pop();
+      for (const line of lines) {
+        const kind = line[72], rows = sections[kind];
+        check(rows && /^[ -~]{80}$/.test(line), 'IGES record must be 80 ASCII columns.');
+        if (!order.endsWith(kind)) order += kind;
+        check(+line.slice(73) === rows.length+1, 'IGES record sequence error.');
+        rows.push(line);
+      }
+      const {S,G,D,P,T} = sections;
+      check(order==='SGDPT' && S.length===1 && T.length===1 && D.length===2*curves.length,
+        'IGES section order or length error.');
+      for (const [i,c] of Array.from('SGDP').entries()) {
+        check(T[0].slice(i*8,i*8+8)===c+field(sections[c].length,7), 'IGES section count error.');
+      }
+      const header = G.map(s=>s.slice(0,72).trimEnd()).join('');
+      check(header.startsWith('1H,,1H;,') && header.endsWith(';'), 'IGES global delimiter error.');
+      const g = header.slice(8).split(',');
+      check(+g[10]===1 && +g[11]===(units==='in'?1:2) && g[12]===text(units.toUpperCase()),
+        'IGES scale or units changed.');
+      let cursor = 0;
+      for (let i=0; i<curves.length; ++i) {
+        const {n,depth,ctrl} = curves[i], de = 2*i+1;
+        const first = D[2*i], second = D[2*i+1], count = +second.slice(24,32);
+        check(+first.slice(0,8)===126 && +second.slice(0,8)===126 && +first.slice(32,40)===depth
+          && first.slice(64,72)==='00000000' && +first.slice(8,16)===cursor+1 && count>0,
+          'Invalid IGES directory entry '+de+'.');
+        const chunks = [];
+        for (let k=0;k<count;k++) {
+          const line = P[cursor++];
+          check(line && line[64]===' ' && +line.slice(65,72)===de, 'Broken IGES parameter link.');
+          const chunk = line.slice(0,64).trimEnd();
+          check(chunk.endsWith(k===count-1?';':','), 'Split or unterminated IGES parameter.');
+          chunks.push(chunk);
+        }
+        const values = chunks.join('').slice(0,-1).split(',')
+          .map(s=>/^-?\d+(?:\.\d+)?(?:E[+-]?\d+)?$/.test(s)?Number(s):NaN);
+        let j = 0;
+        const expect = (x, label, tol=0) => {
+          check(Math.abs(values[j++]-x)<=tol, 'IGES '+label+' mismatch on loop '+(i+1)+'.');
+        };
+        for (const v of [126,ctrl.length-1,3,1,1,1,0]) expect(v,'curve flags');
+        for (let k=0;k<3*n+5;k++) expect(Math.max(0,Math.min(n,Math.floor((k-1)/3))),'knot');
+        for (let k=0;k<ctrl.length;k++) expect(1,'weight');
+        const base = j;
+        let distinct = false;
+        for (const [x,y] of ctrl) {
+          if (values[j]!==values[base] || values[j+1]!==values[base+1]) distinct = true;
+          expect(x,'X coordinate',1e-9);
+          expect(y,'Y coordinate',1e-9);
+          expect(0,'Z coordinate');
+        }
+        check(distinct && values[base]===values[j-3] && values[base+1]===values[j-2],
+          'Degenerate or open IGES curve.');
+        for (const v of [0,n,0,0,1]) expect(v,'parameter range or normal');
+        check(j===values.length, 'Extra IGES parameters.');
+      }
+      check(cursor===P.length, 'Unreferenced IGES data.');
+      return {ok:true, errors:[]};
+    } catch (error) {
+      return {ok:false, errors:[error.message]};
+    }
+  }
+
+  function makeExports(loops,w,h,opt) {
+    const m = model(loops,w,h,opt);
+    const igs = igesText(m,opt.name);
+    return {igs, svg:svgText(m), bounds:m.bounds, pixelBounds:m.pixelBounds, validation:validate(igs,m)};
+  }
+  makeExports.validate = (igs,loops,w,h,opt) => validate(igs,model(loops,w,h,opt));
+  globalThis.makeExports = makeExports;
+})();
+
+// Geometry can be reused for physical dimension and origin changes.
+let cached;
+self.onmessage = ({data}) => {
+  const {gray,w,h,opt}=data;
+  try {
+    if(gray) {
+      cached=null;
+      const {mask,tones,...analysis}=prepareMask(gray,w,h,opt);
+      // The poster is useful even if the selected mask has no CAD boundaries.
+      if(tones) {
+        self.postMessage({stage:'tones',tones,analysis,mask},[tones.buffer]);
+        if(!mask.includes(1)||!mask.includes(0))
+          throw Error('No outlines in this selection. Choose another tone or adjust the boundaries.');
+      }
+      const loops=traceMask(mask,w,h,opt);
+      if(!loops.length) throw Error('No closed curves found. Try lowering the speckle filter.');
+      const fit=measureFit(mask,w,h,loops);
+      cached={loops,analysis,fit,mask};
+    }
+    if(!cached) throw Error('Reopen the image to trace it again.');
+    const {loops,mask,analysis,fit}=cached;
+    const files=makeExports(loops,w,h,opt);
+    if(!files.validation.ok) throw Error('IGES validation failed. '+files.validation.errors.join(' '));
+    self.postMessage({files,loops,analysis,fit,mask:gray&&!opt.tritone?mask:null});
+  }catch(e){self.postMessage({error:e.message||String(e)});}
+};
+
+</script>
+<script>
+'use strict';
+// Draw technical samples as raster images. Only their pixels enter the tracer.
+function sampleBitmap(key) {
+  const canvas=document.createElement('canvas');
+  canvas.width=1200; canvas.height=key==='plate'?720:key==='camera'?900:1200;
+  const c=canvas.getContext('2d'),tau=2*Math.PI;
+  if(key==='camera'){drawCamera(c);return canvas;}
+  c.fillStyle='white';c.fillRect(0,0,canvas.width,canvas.height);
+  c.translate(600,canvas.height/2);
+  const ink='#234660';
+  c.fillStyle=ink;
+  function disk(x,y,r){c.beginPath();c.arc(x,y,r,0,tau);c.fill();}
+  function box(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
+  function repeat(n,draw){c.save();for(let i=0;i<n;i++){draw(i);c.rotate(tau/n);}c.restore();}
+  if(key==='rotor'){
+    disk(0,0,500);
+    c.fillStyle='white';
+    disk(0,0,92);
+    repeat(6,()=>{
+      disk(0,-156,25);
+      // Swept triangular openings with radiused tips.
+      c.beginPath();c.moveTo(31,-218);
+      c.bezierCurveTo(85,-219,140,-184,175,-138);
+      c.bezierCurveTo(188,-121,213,-123,226,-142);
+      c.bezierCurveTo(267,-200,275,-268,260,-306);
+      c.bezierCurveTo(252,-329,174,-374,111,-387);
+      c.bezierCurveTo(94,-391,82,-380,80,-363);
+      c.bezierCurveTo(74,-313,51,-273,22,-245);
+      c.bezierCurveTo(11,-234,15,-218,31,-218);c.fill();
+    });
+    repeat(18,()=>{
+      c.save();c.translate(0,-453);c.rotate(-.25);box(-52,-15,104,30,15);c.restore();
+      c.save();c.rotate(tau/36);disk(0,-453,10);c.restore();
+    });
+  } else if(key==='plate'){
+    box(-510,-267,1020,534,84);c.fillStyle='white';
+    for(const x of [-428,428]) for(const y of [-185,185])disk(x,y,31);
+    box(-315,-184,630,91,45.5);box(-315,93,630,91,45.5);
+    disk(-258,0,37);disk(258,0,37);
+    box(-170,-38,340,76,16);c.fillStyle=ink;
+    box(-144,-15,288,30,10);
+  } else {
+    c.fillStyle='#152e42';c.fillRect(-600,-600,1200,1200);
+    c.fillStyle='white';disk(0,0,500);c.fillStyle='#152e42';disk(0,0,465);
+    c.fillStyle='white';disk(160,-189,67);
+    for(const p of ['M-403 109L-98 -295L35 -110L65 -146L342 109L232 109L73 -43L33 1L-97 -176L-310 109Z',
+      'M-255 109L-95 -102L18 54L69 8L174 109Z','M-364 158H353L307 216H-317Z','M-252 264H253L197 320H-199Z'])c.fill(new Path2D(p));
+  }
+  return canvas;
+}
+
+// Front elevation of a rangefinder. All surfaces, lighting and reflections
+// are rasterized before the same image pipeline as a phone photo.
+function drawCamera(c) {
+  const ramp=(gradient,colors)=>{
+    colors.forEach((s,i)=>gradient.addColorStop(i/(colors.length-1),s));
+    return gradient;
+  };
+  const linear=(x,y,X,Y,...colors)=>ramp(c.createLinearGradient(x,y,X,Y),colors);
+  const box=(x,y,w,h,r,color)=>{
+    c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+  };
+  const circle=(x,y,r,color)=>{
+    c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();
+  };
+  const chrome=(x,w)=>linear(x,0,x+w,0,'#60636a','#d6d3ca','#a7a8a7','#cdcdc6','#82878c','#3e4349');
+  const bevel=linear(124,180,1070,750,'#606369','#d5d5d0','#3b3b3b','#c6c9c7','#53575d');
+  const shadow=(x,y,w,h,strength)=>{
+    c.save();c.translate(x,y);c.scale(w,h);
+    circle(0,0,1,ramp(c.createRadialGradient(0,0,0,0,0,1),['rgba(11,20,30,'+strength+')','rgba(11,20,30,0)']));
+    c.restore();
+  };
+  box(0,0,1200,900,0,linear(250,0,960,900,'#f4f4f2','#fff','#e7e9e8'));
+  shadow(625,750,584,46,.13);shadow(601,748,509,12,.32);
+  // Lugs, shutter, film dials and accessory shoe.
+  for(const x of [83,1033]){
+    box(x,281,84,60,21,'#474e54');box(x+3,283,78,53,18,chrome(x,84));
+    box(x+12,297,60,26,9,'#f0f2f1');
+  }
+  for(const [x,y,w] of [[170,147,127],[355,136,108],[548,164,105],[879,137,125]]){
+    box(x+7,y+16,w-14,74,5,'#1c2226');
+    box(x,y,w,184-y,7,chrome(x,w));
+    box(x+5,y,w-10,3,1,'#dcddd9');
+    if(x!==548)for(let i=x+4;i<x+w-2;i+=5)box(i,y+6,2,172-y,0,'#161d233e');
+    box(x,175,w,7,2,'#272b2e');
+  }
+  box(322,131,50,69,8,'#353b40');box(313,124,68,24,6,chrome(313,68));
+  // The brushed aluminum shell and the leather insert.
+  box(120,186,960,564,51,'#424851');
+  box(123,189,954,556,49,linear(122,0,1078,0,'#656970','#c3c3be','#bfbeb7','#b8b9b5','#bdc1bf','#b3b6b6','#afb5b6','#7f8892'));
+  box(123,189,954,556,49,linear(0,188,0,745,'#ffffff14','#060f1b2a','#ffffff14'));
+  box(166,190,864,5,2,'#ffffff82');
+  box(120,335,960,377,3,'#181919');
+  box(120,340,960,368,3,linear(120,0,1080,0,'#181a1e','#35393a','#27292a','#151b20','#1c2126','#20272b','#121619'));
+  box(121,341,958,365,3,linear(0,340,0,706,'#ffffff0e','#00000020','#00000050'));
+  // Seeded grain is subtle so fine leather detail washes out in the preview.
+  const pixels=c.getImageData(127,204,946,503);
+  let seed=23;
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)-.5;
+  for(let y=0;y<503;y++){
+    const brush=random()*5;
+    for(let x=0;x<946;x++){
+      const delta=y<129?brush+random()*4:random()*17;
+      for(let i=0;i<3;i++)pixels.data[4*(y*946+x)+i]+=delta;
+    }
+  }
+  c.putImageData(pixels,127,204);
+  // Optical finder, meter and accessory release.
+  for(const [x,y,w,h] of [[193,223,150,82],[778,225,67,72],[872,217,137,91]]){
+    box(x-4,y-3,w+8,h+8,15,bevel);
+    box(x,y,w,h,13,'#161a20');
+    box(x+10,y+10,w-20,h-20,6,linear(x,y,x+w,y+h,'#151d28','#647c84','#273442','#0b1119'));
+    c.save();c.beginPath();c.roundRect(x+10,y+10,w-20,h-20,6);c.clip();
+    c.translate(x+w*.35,y+h*.5);c.rotate(.41);box(-w*.13,-h,w*.26,h*2,1,'#e1f4ff36');c.restore();
+  }
+  circle(421,263,24,'#42474c');circle(421,263,21,chrome(400,42));circle(421,263,10,'#1b2024');
+  // Mechanical timer arm and release button.
+  circle(294,480,40,'#10151b');circle(294,476,37,chrome(257,74));
+  c.save();c.translate(294,476);c.rotate(.52);
+  box(-16,-6,32,115,16,'#15191d');box(-14,-6,28,111,14,chrome(-14,28));c.restore();
+  circle(294,476,24,'#242930');circle(294,476,17,chrome(277,34));
+  circle(903,495,26,'#0c1117');circle(903,493,23,chrome(880,46));circle(903,493,15,'#242729');
+  // Stacked lens mount, focus barrel and coated glass.
+  c.save();c.translate(624,493);
+  shadow(13,25,298,273,.82);
+  const ring=(r,color)=>circle(0,0,r,color);
+  const metal=linear(-215,-196,182,217,'#575b61','#dadad4','#808387','#c3c4bd','#646a72','#d6d6d0','#60646b');
+  ring(238,'#11161b');ring(234,metal);ring(221,'#292d33');ring(216,'#11171c');
+  ring(206,linear(-172,-130,110,200,'#56595a','#1b1e21','#0b0e12','#262a2e'));
+  ring(198,'#0b0e12');ring(187,metal);ring(178,'#16191e');
+  ring(169,linear(-122,-144,118,140,'#373c41','#11151a','#292e33'));
+  ring(145,'#0f1217');ring(139,'#4b4e4c');ring(136,'#090f14');
+  ring(128,ramp(c.createRadialGradient(13,18,19,0,0,132),['#0b1115','#163742','#304856','#10171f']));
+  ring(86,linear(-40,-70,48,76,'#71939c','#141f29','#1f2e3b','#67a5ab'));
+  ring(63,'#060b10');
+  c.rotate(-.39);
+  box(-68,-90,103,42,17,linear(0,-93,0,-46,'#f5fbffbe','#c1e0ed3b'));
+  circle(-42,-35,12,'#e0f3ff7d');
+  box(-4,71,66,19,10,'#88cee457');
+  c.restore();
+}
+
+const $ = id => document.getElementById(id);
+const all = selector => Array.from(document.querySelectorAll(selector));
+const icons = {
+  camera:'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm13 6a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+  open:'M3 17V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M3 19l2.6-8H23l-2.9 8.2a2 2 0 0 1-1.9 1.3H4.6A1.6 1.6 0 0 1 3 19Z',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  chev:'m6 9 6 6 6-6', help:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0ZM9 9a3 3 0 1 1 4.4 2.7Q12 12.4 12 14m0 3v.1',
+  download:'M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4',
+  rotor:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0ZM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0ZM12 6v.1M12 18v.1M6 12v.1M18 12v.1',
+  plate:'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM7 8h10M7 12h10M7 16h10',
+  peak:'M2 19 10 5l4 7 3-4 6 11Z',curve:'M2 16Q12-5 22 16M2 19h3v-3H2zm17 0h3v-3h-3z',
+  nodes:'M3 17h4v4H3zM17 3h4v4h-4zM7 19C16 19 8 5 17 5M5 5h7m0 14h7M7 5a1.6 1.6 0 1 0-3.2 0A1.6 1.6 0 1 0 7 5M21 19a1.6 1.6 0 1 0-3.2 0 1.6 1.6 0 1 0 3.2 0',
+  mask:'M12 2a10 10 0 0 0 0 20V2a10 10 0 0 1 0 20M5 6l7 6M3 10l9 9M3 15l5 5M8 3l4 4',
+  layers:'m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+  report:'M5 2h10l4 4v16H5zM14 2v6h5M9 12h6m-6 5h6',reset:'M3 4v6h6M3.6 9a8.5 8.5 0 1 1 .3 7',
+  check:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0ZM7.5 12l3 3 6-6',
+  ruler:'m2 16 14-14 6 6-14 14zM6 12l2 2m1-5 3 3m0-6 2 2m1-5 3 3',
+  minus:'M5 12h14',plus:'M5 12h14M12 5v14',fit:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',
+  arrow:'M4 12h16m-6-6 6 6-6 6',close:'m6 6 12 12M18 6 6 18',
+  photo:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm-1 14 6-6 4 4 3-3 5 5M16 8a1.5 1.5 0 1 0 0 .01Z',
+  shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Zm-4 9 3 3 5-5'
+};
+for(const i of all('[data-icon]')) i.outerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i.dataset.icon]+'"/></svg>';
+
+const presets = {logo:['auto',65,60,4],lineart:['local',50,50,12],photo:['local',50,40,20],engraving:['auto',80,90,4],halftone:['manual',40,50,25]};
+let units='mm', mode='overlay', zoom=1, panX=0, panY=0, showDims=true, showNodes=false;
+let img, result, path, maskCanvas, pending=false, worker, readyKey, timer, seq=0, loadID=0;
+const view=$('view'), ctx=view.getContext('2d');
+let engineUrl;
+let isTritone=false, tonePixels=null, toneCanvas=null;
+const colorIDs=['shadowColor','midColor','lightColor'];
+const palette=()=>colorIDs.map(id=>$(id).value);
+function clearTones(){
+  tonePixels=null;toneCanvas=null;$('saveTones').disabled=true;
+}
+function paintTones(){
+  const colors=palette().map((v,i)=>{
+    $(colorIDs[i]).style.setProperty('--swatch',v);
+    return parseInt(v.slice(1),16);
+  });
+  if(!tonePixels)return;
+  if(!toneCanvas){
+    toneCanvas=document.createElement('canvas');
+    toneCanvas.width=img.w;toneCanvas.height=img.h;
+  }
+  const g=toneCanvas.getContext('2d'),pixels=g.createImageData(img.w,img.h);
+  for(let i=0,j=0;i<tonePixels.length;i++,j+=4){
+    const rgb=colors[tonePixels[i]];
+    pixels.data[j]=rgb>>>16; pixels.data[j+1]=(rgb>>>8)&255;
+    pixels.data[j+2]=rgb&255;pixels.data[j+3]=255;
+  }
+  g.putImageData(pixels,0,0);
+  $('saveTones').disabled=false;
+  draw();
+}
+function setTraceType(enabled,run=true){
+  const changed=isTritone!==enabled;
+  isTritone=enabled;
+  select('traceMode','type',enabled?'tritone':'standard');
+  $('standardControls').hidden=enabled;
+  $('toneControls').hidden=$('toneMode').hidden=$('toneOut').hidden=!enabled;
+  if(changed){
+    if(enabled){
+      $('minArea').dataset.previous=$('minArea').value;
+      $('minArea').value=$('minArea').dataset.photo||'36';
+    }else{
+      $('minArea').dataset.photo=$('minArea').value;
+      $('minArea').value=$('minArea').dataset.previous||'4';
+    }
+    clearTones();
+  }
+  if(run){
+    setMode(enabled?'tritone':'overlay');
+    queueTrace(0);
+  }
+}
+function saveTones(){
+  if(isTritone&&toneCanvas&&!$('saveTones').disabled){
+    const base=settings().name;
+    toneCanvas.toBlob(blob=>saveBlob(blob,base+'_tritone.png'),'image/png');
+  }
+}
+function syncLevels(){
+  for (const id of ['low','high']){
+    $(id+'N').textContent=$(id).value;
+    $(id).style.setProperty('--fill',(num(id)/Number($(id).max)*100)+'%');
+  }
+  $('toneValues').textContent=($('autoLevels').checked?'Auto · ':'')+num('low')+' / '+num('high');
+}
+const fmt=(v,d=4)=>Number(v.toFixed(d)).toString();
+const decimal=v=>v>0 && v<.0001 ? String(+v.toPrecision(3)) : fmt(v,units==='mm'?4:6);
+// Keep the physical quantity independent of any rounding in the input field.
+const exactSize={};
+const num=id=>exactSize[id] ?? $(id).valueAsNumber;
+function useUnits(next){
+  if(next===units)return;
+  for(const id of ['width','tol']) {
+    const value=num(id);
+    if(!(value>0)) continue;
+    const converted=Number((next==='in'?value/25.4:value*25.4).toPrecision(15));
+    exactSize[id]=converted;
+    $(id).value=Number(converted.toPrecision(8)).toString();
+  }
+  units=next;
+  queueTrace(0);
+}
+const measure=v=>decimal(v)+' '+units;
+function select(group,key,value) {
+  for(const btn of all('#'+group+' button'))btn.setAttribute('aria-pressed',String(btn.dataset[key]===value));
+}
+function settings() {
+  return {name:img.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)||'artwork',
+    ...(isTritone?{tritone:true,smooth:num('smooth'),toneBits:Number($('tones').value),autoLevels:$('autoLevels').checked,low:num('low'),high:num('high')}:{}),
+    preset:isTritone?'tritone':$('preset').value,ink:$('ink').value,threshold:$('threshold').value,cutoff:num('cutoff'),
+    detail:num('detail')/100,sharpness:num('sharpness')/100,minArea:num('minArea'),width:num('width'),tol:num('tol'),units,origin:$('origin').value};
+}
+function progress(text,error=false) {
+  $('notice').hidden=!text;
+  $('notice').textContent=text;
+  $('notice').className=error?'error':'';
+}
+function setBusy(disabled) {
+  for (const id of ['igs','more','details']) $(id).disabled=disabled;
+  if(disabled) hideMenus();
+}
+function clearStats(grade){
+  $('grade').textContent=grade;$('grade').className='';
+  for(const id of ['loops','holes','overlap','deviation'])$(id).textContent='—';
+  $('notes').hidden=true;$('extent').textContent='';
+}
+function setSource(source,name,originalSize) {
+  const w=source.width,h=source.height;
+  const rgba=source.getContext('2d').getImageData(0,0,w,h).data;
+  const gray=new Uint8Array(w*h);
+  for(let i=0,k=0;i<gray.length;i++,k+=4) gray[i]=(77*rgba[k]+150*rgba[k+1]+29*rgba[k+2]+128)>>8;
+  img={source,name,w,h,gray,originalSize};
+  // The legend describes the current bitmap even when the user opens other art.
+  let darkest=255,color=[35,70,96];
+  for(let i=0;i<gray.length;i++) if(gray[i]<darkest){
+    darkest=gray[i];color=[rgba[4*i],rgba[4*i+1],rgba[4*i+2]];
+  }
+  $('legend').querySelector('i').style.background='rgb('+color.join(',')+')';
+  $('name').textContent=name;$('filename').title=name;
+  $('imageSize').textContent=w+' × '+h+' px'+(originalSize?' · reduced':'');
+  result=path=maskCanvas=null;
+  clearTones();readyKey=null;setMode(isTritone?'tritone':'overlay');resetView();
+  queueTrace(0);
+}
+function loadExample(key) {
+  loadID++;
+  setTraceType(key==='camera',false);
+  const names={camera:'Studio camera.png',rotor:'Brake rotor.png',plate:'Mounting plate.png',summit:'Summit badge.png'};
+  setSource(sampleBitmap(key),names[key]);
+}
+function checkImageFile(file) {
+  const mime=(file.type||'').toLowerCase().split(';')[0].trim();
+  const knownName=/\.(png|jpe?g|jfif|webp|bmp|heic|heif|avif|gif|tiff?)$/i.test(file.name||'');
+  const bitmap=/^image\/(png|x-png|pjpeg|jpe?g|webp|bmp|x-ms-bmp|hei[cf](-sequence)?|avif|gif|tiff)$/.test(mime);
+  if(!bitmap && !((!mime||mime==='application/octet-stream')&&knownName))
+    throw Error('Choose a raster image such as a PNG or JPEG.');
+  if(!file.size)throw Error('This file is empty. Choose another image.');
+  if(file.size>50*1024*1024)throw Error('Choose an image smaller than 50 MB.');
+}
+async function loadFile(file,fromCamera=false) {
+  if(!file)return;
+  const id=++loadID;
+  let url;
+  try{
+    checkImageFile(file);
+    progress('Opening image…');
+    const picture=new Image();
+    url=URL.createObjectURL(file);
+    await new Promise((resolve,reject)=>{
+      picture.onload=resolve;
+      picture.onerror=()=>reject(Error('This browser could not read that image. Try a JPEG or PNG copy.'));
+      picture.src=url;
+    });
+    if(id!==loadID)return;
+    const W=picture.naturalWidth,H=picture.naturalHeight;
+    if(!W||!H)throw Error('Could not read this image.');
+    const scale=Math.min(1,4096/W,4096/H,Math.sqrt(4194304/(W*H)));
+    const c=document.createElement('canvas');
+    c.width=Math.floor(W*scale);c.height=Math.floor(H*scale);
+    if(Math.min(c.width,c.height)<2)throw Error('This image is too narrow to trace.');
+    const g=c.getContext('2d');
+    if(!g)throw Error('There is not enough memory for this image. Try a smaller copy.');
+    g.fillStyle='white';g.fillRect(0,0,c.width,c.height);
+    g.imageSmoothingQuality='high';g.drawImage(picture,0,0,c.width,c.height);
+    if(fromCamera)setTraceType(true,false);
+    setSource(c,file.name||'Pasted image.png',scale<1?[W,H]:null);
+  }catch(e){if(id===loadID)progress('Image unchanged. '+(e.message||'Could not open the file.'),true);}
+  finally{if(url)URL.revokeObjectURL(url);}
+}
+function updateControls(){
+  $('manual').hidden=$('threshold').value!=='manual';
+  syncLevels();
+  for(const id of ['cutoff','detail','sharpness','smooth']){
+    $(id+'N').textContent=$(id).value+(id==='cutoff'?'':'%');
+    $(id).style.setProperty('--fill',(num(id)/Number($(id).max)*100)+'%');
+  }
+  select('unitSwitch','unit',units);
+  for(const n of all('.unit'))n.textContent=units;
+}
+function resolution(opt) {
+  const pitch=opt.width/img.w, required=Math.max(1,Math.ceil(opt.width/opt.tol-1e-8));
+  return {pitch,required,low:required>img.w};
+}
+function queueTrace(delay=140) {
+  updateControls();
+  clearTimeout(timer);
+  const token=++seq;
+  if(pending && worker){worker.terminate();worker=null;readyKey=null;pending=false;}
+  setBusy(true);
+  const opt=settings();
+  const key=JSON.stringify([opt.tritone,opt.ink,opt.threshold,opt.cutoff,opt.detail,opt.sharpness,opt.minArea,
+    opt.smooth,opt.toneBits,opt.autoLevels,opt.autoLevels?null:opt.low,opt.autoLevels?null:opt.high]);
+  if(isTritone&&key!==readyKey)$('saveTones').disabled=true;
+  const invalid=['width','tol','minArea'].find(id=>!$(id).value||!$(id).validity.valid);
+  if(invalid) {
+    path=result=null;draw();
+    $('budget').textContent='';clearStats('Check input');progress(invalid==='minArea'?'Enter a whole number of pixels between 0 and 100,000.':'Enter a positive width and tolerance within range.',true);return;
+  }
+  const {pitch,required,low}=resolution(opt);
+  $('budget').className=low?'caution':'';
+  $('budget').textContent=decimal(pitch)+' '+units+'/px'+(low?' · Need at least '+required.toLocaleString('en-US')+' px across for target.':' · Within resolution budget');
+  clearStats('Tracing…');progress('');
+  timer=setTimeout(()=>{
+    if(token!==seq)return;
+    const retrace=key!==readyKey || !maskCanvas;
+    if(retrace){path=maskCanvas=result=null;clearTones();draw();}
+    pending=true;
+    const fail=msg=>{
+      if(token!==seq)return;
+      pending=false;readyKey=null;result=path=null;
+      if(!isTritone)maskCanvas=null;
+      progress(msg,true);clearStats('Check image');draw();
+    };
+    try{
+      if(!engineUrl)engineUrl=URL.createObjectURL(new Blob([$('engine').textContent],{type:'text/javascript'}));
+      if(!worker)worker=new Worker(engineUrl);
+      worker.onerror=e=>{if(token!==seq)return;fail(e.message||'This browser could not start the local tracer. Try a desktop browser.');worker.terminate();worker=null;};
+      worker.onmessage=({data})=>{
+        if(token!==seq)return;
+        if(data.error){fail(data.error);return;}
+        try{
+          if(data.stage==='tones'){
+            tonePixels=data.tones;maskCanvas=renderMask(data.mask);
+            const [low,high]=data.analysis.levels;
+            $('low').value=low;$('high').value=high;
+            opt.low=low;opt.high=high;
+            syncLevels();paintTones();
+            return;
+          }
+          pending=false;readyKey=key;
+          if(data.mask)maskCanvas=renderMask(data.mask);
+          result={...data,opt};
+          path=new Path2D();
+          for(const loop of data.loops){
+            path.moveTo(...loop.segments[0][0]);
+            for(const s of loop.segments)path.bezierCurveTo(...s[1],...s[2],...s[3]);
+            path.closePath();
+          }
+          showStats();progress('');setBusy(false);draw();
+        }catch(e){fail(e.message);}
+      };
+      const copy=retrace?img.gray.slice():null;
+      worker.postMessage({gray:copy,w:img.w,h:img.h,opt},copy?[copy.buffer]:[]);
+    }catch(e){fail(e.message);}
+  },delay);
+}
+function renderMask(mask){
+  const c=document.createElement('canvas');c.width=img.w;c.height=img.h;
+  const g=c.getContext('2d'), frame=g.createImageData(c.width,c.height);
+  for(let i=0,k=0;i<mask.length;i++,k+=4){
+    frame.data[k]=frame.data[k+1]=frame.data[k+2]=mask[i]?0:255;frame.data[k+3]=255;
+  }
+  g.putImageData(frame,0,0);return c;
+}
+function status(){
+  const {analysis,fit,opt}=result, {pitch,low}=resolution(opt);
+  const notes=[...fit.notes];
+  if(low) notes.push('The source pixels are too large for the target tolerance.');
+  if(fit.max*pitch>opt.tol+1e-10) notes.push('The maximum sampled edge error exceeds the target tolerance.');
+  if(img.originalSize)notes.push('The image was reduced from '+img.originalSize.join(' × ')+' px. Inspect small features.');
+  notes.push(...analysis.notes);
+  const grade=fit.grade==='fail'?'fail':notes.length?'warn':'pass';
+  return {grade,notes,pitch};
+}
+function showStats(){
+  const {fit,loops,files}=result,{grade,notes,pitch}=status();
+  $('grade').className=grade;
+  $('grade').textContent=({pass:'Passed',warn:'Review',fail:'Failed'})[grade];
+  $('loops').textContent=loops.length;
+  $('holes').textContent=fit.renderedHoles+' / '+fit.sourceHoles;
+  $('overlap').textContent=(fit.iou*100).toFixed(2)+'%';
+  $('deviation').textContent=measure(fit.max*pitch);
+  $('notes').hidden=!notes.length;
+  $('notes').textContent=notes[0]||'';
+  const [x,y,X,Y]=files.bounds;
+  $('extent').textContent='Artwork '+decimal(X-x)+' × '+decimal(Y-y)+' '+units;
+}
+function setMode(key){
+  mode=key;select('modes','mode',key);
+  $('legend').hidden=key!=='overlay';
+  $('nodes').disabled=!['overlay','curves'].includes(key);draw();
+}
+function resetView(){zoom=1;panX=panY=0;draw();}
+function draw() {
+  if(!img)return;
+  $('legend').hidden=mode!=='overlay'||!path;
+  const W=view.clientWidth,H=view.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+  if(!W||!H)return;
+  if(view.width!==Math.round(W*dpr)||view.height!==Math.round(H*dpr)){view.width=Math.round(W*dpr);view.height=Math.round(H*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const compact=W<600||H<480;
+  const scale=Math.max(.001,Math.min((W-(compact?48:122))/img.w,(H-(compact?85:122))/img.h))*zoom;
+  const cx=W/2+panX,cy=H/2+panY;
+  const x=cx-img.w*scale/2, y=cy-img.h*scale/2;
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+  if(mode!=='curves'||!path){
+    const bitmap=mode==='mask'&&maskCanvas?maskCanvas:mode==='tritone'&&toneCanvas?toneCanvas:img.source;
+    ctx.imageSmoothingEnabled=scale<1.8;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(bitmap,0,0);
+  }
+  if(path && ['curves','overlay'].includes(mode)){
+    ctx.lineJoin='round';ctx.lineWidth=(compact?1.1:1.55)/scale;
+    ctx.strokeStyle=mode==='curves'?'#007b70':'#00bca9';ctx.stroke(path);
+    if(showNodes) {
+      const radius=(compact?1.85:2.5)/scale;
+      ctx.fillStyle='#fff';ctx.strokeStyle='#046b64';ctx.lineWidth=1.25/scale;
+      for(const loop of result.loops) for(const s of loop.segments){
+        const [a,b]=s[0];
+        if(a*scale+x<0||b*scale+y<0||a*scale+x>W||b*scale+y>H)continue;
+        ctx.fillRect(a-radius,b-radius,2*radius,2*radius);
+        ctx.strokeRect(a-radius,b-radius,2*radius,2*radius);
+      }
+    }
+    if(result.fit.grade!=='pass'||result.fit.max*result.opt.width/img.w>result.opt.tol+1e-10){
+      ctx.beginPath();ctx.arc(...result.fit.worst,7/scale,0,Math.PI*2);
+      ctx.strokeStyle='#e36a19';ctx.lineWidth=2/scale;ctx.stroke();
+    }
+  }
+  ctx.restore();
+  if(showDims && path && ['overlay','curves'].includes(mode)){
+    const [a,b,c,d]=result.files.pixelBounds;
+    const left=a*scale+x,right=c*scale+x,top=b*scale+y,bottom=d*scale+y;
+    const pitch=result.opt.width/img.w;
+    const places=units==='mm'?2:4;
+    function dim(x0,x1,m,physical){
+      if(x1-x0<100) return;
+      const mid=(x0+x1)/2,dist=compact?15:32;
+      const label=(physical<.01?decimal(physical):physical.toFixed(places))+' '+units;
+      ctx.save();ctx.translate(0,m+dist);
+      ctx.font='500 '+(compact?10:12)+'px "Segoe UI", system-ui, sans-serif';
+      const gap=ctx.measureText(label).width/2+8;
+      ctx.strokeStyle='#8499a8';ctx.fillStyle='#405e71';ctx.lineWidth=1;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.save();ctx.strokeStyle='#ffffffed';ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(label,mid,0);ctx.restore();
+      ctx.fillText(label,mid,0);
+      ctx.beginPath();
+      for (const [pt,dir] of [[x0,1],[x1,-1]]){
+        ctx.moveTo(pt,5);ctx.lineTo(pt,-dist+5);
+        ctx.moveTo(pt,0);ctx.lineTo(mid-dir*gap,0);
+        ctx.moveTo(pt+dir*6,2.4);ctx.lineTo(pt,0);ctx.lineTo(pt+dir*6,-2.4);
+      }
+      ctx.save();ctx.lineWidth=2.6;ctx.strokeStyle='#ffffff9e';ctx.stroke();ctx.restore();
+      ctx.stroke();ctx.restore();
+    }
+    if(bottom+(compact?23:42)<H && bottom>0 && left>=0 && right<=W)dim(left,right,bottom,(c-a)*pitch);
+    if(!compact && right+42<W && right>0 && top>=0 && bottom<=H){
+      ctx.save();ctx.rotate(-Math.PI/2);dim(-bottom,-top,right,(d-b)*pitch);ctx.restore();
+    }
+  }
+  $('zoomValue').textContent=Math.round(zoom*100)+'%';
+}
+function openPanel(key,title){
+  hideMenus();
+  for(const panel of ['guide','report','warning'])$(panel).hidden=panel!==key;
+  $('dialogTitle').textContent=title;
+  $('dialog').showModal();$('dialog').scrollTop=0;
+}
+function reportData(){
+  const {fit,analysis,files,loops,opt}=result;
+  const {grade,notes,pitch}=status();
+  return {
+    application:'Raster2NURBS Web 0.2.0',source:img.name,
+    originalPixels:img.originalSize||[img.w,img.h],tracedPixels:[img.w,img.h],
+    options:isTritone?{...opt,colors:palette(),low:analysis.levels[0],high:analysis.levels[1],selected:$('tones').selectedOptions[0].textContent}:opt,mask:analysis,units,unitsPerPixel:pitch,minimumWidthPx:resolution(opt).required,
+    curves:loops.length,cubicSegments:loops.reduce((n,l)=>n+l.segments.length,0),
+    bounds:files.bounds,serializer:files.validation,fitPixels:fit,
+    physicalDeviation:{curveToMaskP999:fit.forward*pitch,maskToCurveP999:fit.reverse*pitch,maxSampled:fit.max*pitch},
+    grade,notes,
+    scope:'Fit is sampled against the cleaned binary mask. Always check dimensions, holes and planar face creation in CAD.'
+  };
+}
+function openReport() {
+  const r=reportData(),area=$('report'),f=r.fitPixels;
+  area.replaceChildren();
+  const rows=[
+    ['Prepared bitmap',r.tracedPixels.join(' × ')+' px'],
+    ...(r.options.tritone?[
+      ['Traced tones',r.options.selected],['Remove detail',r.options.smooth+'%'],
+      ['Tone boundaries',r.mask.levels.join(' / ')],
+      ['Shadows · mids · lights',r.mask.counts.map(n=>fmt(100*n/(img.w*img.h),1)+'%').join(' · ')]
+    ]:[['Foreground',r.mask.light?'Light':'Dark'],['Threshold',r.options.threshold==='local'?'Local mean':r.mask.cutoff]]),
+    ['Speckles removed',r.mask.removed],
+    ['Closed curves',r.curves],['Cubic segments',r.cubicSegments],
+    ['Holes in mask / trace',f.sourceHoles+' / '+f.renderedHoles],
+    ['Fill intersection / union',(f.iou*100).toFixed(3)+'%'],
+    ['Pixel size',measure(r.unitsPerPixel)],
+    ['Requested tolerance',measure(r.options.tol)],
+    ['Required width',r.minimumWidthPx+' px'],
+    ['Curve → mask, 99.9%',measure(r.physicalDeviation.curveToMaskP999)],
+    ['Mask → curve, 99.9%',measure(r.physicalDeviation.maskToCurveP999)],
+    ['Max sampled error',measure(r.physicalDeviation.maxSampled)],
+    ['IGES readback',r.serializer.ok?'Passed':'Failed']
+  ];
+  const dl=document.createElement('dl');area.append(dl);
+  for(const [a,b] of rows){
+    const group=document.createElement('div'),key=document.createElement('dt'),value=document.createElement('dd');
+    key.textContent=a;value.textContent=b;group.append(key,value);dl.append(group);
+  }
+  for(const msg of [...r.notes,r.scope]){
+    const p=document.createElement('p');p.textContent=msg;area.append(p);
+  }
+  const actions=document.createElement('div');actions.className='actions';
+  const save=document.createElement('button');save.className='accent';save.textContent='Save JSON report';save.onclick=()=>download('report');
+  actions.append(save);area.append(actions);openPanel('report','Trace report');
+}
+function saveBlob(blob,name){
+  if(!blob){progress('This browser could not create the download.',true);return;}
+  const a=document.createElement('a'),url=URL.createObjectURL(blob);
+  a.href=url;a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function download(kind,reviewed=false) {
+  hideMenus();
+  if(kind==='tritone'){saveTones();return;}
+  if(!result||$('igs').disabled)return;
+  const {opt,files,fit}=result,{grade,notes}=status(),base=opt.name;
+  if(['igs','svg'].includes(kind)&&grade!=='pass'&&!reviewed){
+    $('reason').textContent=notes.join(' ')+' Inspect these curves in CAD before use.';
+    $('anyway').onclick=()=>{$('dialog').close();download(kind,true);};
+    openPanel('warning',grade==='fail'?'Trace checks failed':'Review before exporting');return;
+  }
+  if(kind==='igs'||kind==='svg'){
+    saveBlob(new Blob([files[kind]],{type:kind==='igs'?'model/iges':'image/svg+xml'}),base+'.'+kind);
+  }else if(kind==='report'){
+    saveBlob(new Blob([JSON.stringify(reportData(),null,2)],{type:'application/json'}),base+'_report.json');
+  }else{
+    let target=maskCanvas;
+    if(kind==='proof'){
+      target=document.createElement('canvas');target.width=img.w;target.height=img.h;
+      const g=target.getContext('2d');
+      g.drawImage(img.source,0,0);g.lineJoin='round';g.lineWidth=Math.max(1,img.w/700);
+      g.strokeStyle=({pass:'#00b699',warn:'#f59c26',fail:'#ea4528'})[grade];g.stroke(path);
+      if(grade!=='pass'){
+        g.beginPath();g.arc(...fit.worst,Math.max(6,img.w/120),0,2*Math.PI);g.strokeStyle='#f0472e';g.stroke();
+      }
+    }
+    target.toBlob(blob=>saveBlob(blob,base+'_'+kind+'.png'),'image/png');
+  }
+}
+function hideMenus() {
+  for(const id of ['examples','more']){
+    $(id).setAttribute('aria-expanded','false');
+    $($(id).getAttribute('aria-controls')).hidden=true;
+  }
+}
+for(const id of ['examples','more'])$(id).onclick=()=>{
+  const menu=$($(id).getAttribute('aria-controls')),willOpen=menu.hidden;
+  hideMenus();menu.hidden=!willOpen;$(id).setAttribute('aria-expanded',String(willOpen));
+};
+document.addEventListener('click',e=>{if(!e.target.closest('.pop'))hideMenus();});
+$('camera').onchange=$('file').onchange=async function(){
+  const file=this.files[0];
+  if(!file)return;
+  await loadFile(file,this.id==='camera');
+  // Only clear the selection after decoding, and never clear a newer choice.
+  if(this.files[0]===file)this.value='';
+};
+for(const b of all('[data-sample]'))b.onclick=()=>{hideMenus();loadExample(b.dataset.sample);};
+for(const b of all('[data-out]'))b.onclick=()=>download(b.dataset.out);
+$('igs').onclick=()=>download('igs');
+$('help').onclick=()=>openPanel('guide','Using Raster2NURBS');
+$('details').onclick=openReport;
+$('close').onclick=$('cancel').onclick=()=>$('dialog').close();
+$('dialog').addEventListener('click',e=>{
+  const rect=$('dialog').getBoundingClientRect();
+  if(e.target===$('dialog')&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom))$('dialog').close();
+});
+for (const type of ['dragenter','dragover'])document.addEventListener(type,e=>{
+  if($('dialog').open){e.preventDefault();return;}
+  e.preventDefault();$('drop').hidden=false;
+});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true;});
+document.addEventListener('drop',e=>{
+  e.preventDefault();$('drop').hidden=true;
+  if(!$('dialog').open)loadFile(e.dataTransfer.files[0]);
+});
+document.addEventListener('paste',e=>{
+  if(e.clipboardData?.files[0]&&!$('dialog').open) {e.preventDefault();loadFile(e.clipboardData.files[0]);}
+});
+function preset(){
+  const [threshold,detail,sharpness,minArea]=presets[$('preset').value];
+  $('threshold').value=threshold;$('detail').value=detail;$('sharpness').value=sharpness;$('minArea').value=minArea;
+  $('cutoff').value=threshold==='manual'?140:128;queueTrace(0);
+}
+$('preset').onchange=preset;
+for(const b of all('[data-type]'))b.onclick=()=>setTraceType(b.dataset.type==='tritone');
+$('saveTones').onclick=saveTones;
+for(const id of colorIDs)$(id).oninput=()=>{setMode('tritone');paintTones();};
+$('tones').onchange=()=>{setMode('mask');queueTrace(0);};
+$('smooth').oninput=()=>{setMode('tritone');queueTrace(110);};
+$('autoLevels').onchange=()=>{setMode('tritone');queueTrace(0);};
+for(const id of ['low','high'])$(id).oninput=()=>{
+  $('autoLevels').checked=false;
+  if(num('low')>=num('high')){
+    if(id==='low')$('high').value=num('low')+1;
+    else $('low').value=num('high')-1;
+  }
+  setMode('tritone');queueTrace(100);
+};
+$('reset').onclick=()=>{
+  setTraceType(false,false);setMode('overlay');
+  $('autoLevels').checked=true;$('smooth').value=55;$('tones').value=1;
+  delete $('minArea').dataset.photo;
+  for(const id of colorIDs)$(id).value=$(id).defaultValue;
+  paintTones();
+  delete exactSize.width;delete exactSize.tol;
+  units='mm';$('width').value=120;$('tol').value=.1;$('origin').value='center';$('ink').value='auto';$('preset').value='logo';preset();
+};
+for (const id of ['detail','sharpness','minArea','width','tol','cutoff'])$(id).oninput=()=>{delete exactSize[id];queueTrace();};
+for (const id of ['threshold','origin','ink'])$(id).onchange=()=>queueTrace(0);
+for (const b of all('[data-unit]'))b.onclick=()=>useUnits(b.dataset.unit);
+for (const b of all('[data-mode]'))b.onclick=()=>setMode(b.dataset.mode);
+$('nodes').onclick=()=>{$('nodes').setAttribute('aria-pressed',String(showNodes=!showNodes));draw();};
+$('dims').onclick=()=>{$('dims').setAttribute('aria-pressed',String(showDims=!showDims));draw();};
+function magnify(factor,x=0,y=0) {
+  const newZoom=Math.max(.12,Math.min(64,zoom*factor));
+  panX=x-(x-panX)*newZoom/zoom;panY=y-(y-panY)*newZoom/zoom;zoom=newZoom;draw();
+}
+$('fit').onclick=resetView;$('plus').onclick=()=>magnify(1.25);$('minus').onclick=()=>magnify(.8);
+view.addEventListener('wheel',e=>{
+  e.preventDefault();
+  magnify(Math.exp(-Math.sign(e.deltaY)*.15),e.offsetX-view.clientWidth/2,e.offsetY-view.clientHeight/2);
+},{passive:false});
+view.ondblclick=resetView;
+const touches=new Map();
+function gesture(){
+  const [a,b]=[...touches.values()];
+  if(!b)return {x:a[0],y:a[1],d:1};
+  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
+}
+view.onpointerdown=e=>{
+  if(touches.size>=2||e.button!==0)return;
+  view.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);
+};
+view.onpointermove=e=>{
+  if(!touches.has(e.pointerId))return;
+  const a=gesture();touches.set(e.pointerId,[e.clientX,e.clientY]);const b=gesture(),r=view.getBoundingClientRect();
+  panX+=b.x-a.x;panY+=b.y-a.y;magnify(b.d/a.d,b.x-r.left-r.width/2,b.y-r.top-r.height/2);
+};
+view.onpointercancel=view.onpointerup=view.onlostpointercapture=e=>touches.delete(e.pointerId);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')hideMenus();
+  if(e.ctrlKey||e.altKey||e.metaKey||$('dialog').open||['INPUT','SELECT'].includes(e.target.tagName))return;
+  const id=({n:'nodes',d:'dims',f:'fit','+':'plus','-':'minus'})[e.key.toLowerCase()];
+  if(id)$(id).click();
+});
+new ResizeObserver(draw).observe(view);
+paintTones();loadExample('rotor');
+
+</script>
+</body>
+</html>

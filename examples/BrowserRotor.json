@@ -1,0 +1,69 @@
+{
+  "application": "Raster2NURBS Web preview 0.1",
+  "source": "Brake rotor.png",
+  "originalPixels": [
+    1200,
+    1200
+  ],
+  "tracedPixels": [
+    1200,
+    1200
+  ],
+  "options": {
+    "name": "Brake rotor",
+    "preset": "logo",
+    "ink": "auto",
+    "threshold": "auto",
+    "cutoff": 128,
+    "detail": 0.65,
+    "sharpness": 0.6,
+    "minArea": 4,
+    "width": 120,
+    "tol": 0.1,
+    "units": "mm",
+    "origin": "center"
+  },
+  "mask": {
+    "removed": 0,
+    "cutoff": 158,
+    "light": false,
+    "notes": []
+  },
+  "units": "mm",
+  "unitsPerPixel": 0.1,
+  "minimumWidthPx": 1200,
+  "curves": 50,
+  "cubicSegments": 781,
+  "bounds": [
+    -49.99197615789153,
+    -49.991976157891536,
+    49.991976157891536,
+    49.99197615789153
+  ],
+  "serializer": {
+    "ok": true,
+    "errors": []
+  },
+  "fitPixels": {
+    "grade": "pass",
+    "iou": 0.9983020444543479,
+    "sourceHoles": 49,
+    "renderedHoles": 49,
+    "forward": 0.5910332354314121,
+    "reverse": 0.7302297377188894,
+    "max": 0.8953938429182741,
+    "worst": [
+      366,
+      1000
+    ],
+    "notes": []
+  },
+  "physicalDeviation": {
+    "curveToMaskP999": 0.05910332354314121,
+    "maskToCurveP999": 0.07302297377188895,
+    "maxSampled": 0.08953938429182741
+  },
+  "grade": "pass",
+  "notes": [],
+  "scope": "Fit is sampled against the cleaned binary mask. Always check dimensions, holes and planar face creation in CAD."
+}
