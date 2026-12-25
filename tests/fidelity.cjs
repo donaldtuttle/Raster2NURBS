@@ -36,8 +36,8 @@ assert.equal(f.renderedHoles,1);
 assert.ok(f.forward>10 && f.reverse===0);
 // A dropped solid feature can score >99.9% overlap. The reverse edge test
 // must still flag the missing geometry, even with both hole counts at zero.
-const dot = mask(200,200,(x,y) => (x<160 && y<160) || (x>=190 && y>=190 && x<193 && y<193));
-f = measureFit(dot,200,200,[box(0,0,160,160)]);
+const missingDot = require('./fixtures/missing-dot.js')();
+f = measureFit(missingDot.mask,missingDot.width,missingDot.height,missingDot.defective);
 assert.equal(f.grade,'fail');
 assert.equal(f.renderedHoles,0);
 assert.equal(f.sourceHoles,0);

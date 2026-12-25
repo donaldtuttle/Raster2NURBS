@@ -37,6 +37,15 @@ Open, paste or drop a PNG, JPEG, WebP or BMP. The app also accepts HEIC, HEIF, A
 - **Read the checks.** The tolerance is an advisory target. Changing it updates the warning, without changing geometry. For 120 mm at 0.05 mm per pixel, the source should be at least 2,400 pixels across. Inspect the orange marker when a sampled edge misses the fit limit. **View full report** includes both directions of edge error and the IGES readback result.
 - **Choose an output.** IGES contains one planar, degree-3 Type 126 spline per closed contour. The output menu also saves an even-odd SVG at the artwork bounds, PNG proof and mask images, and a JSON report. Files with failed fit checks require an explicit review step to export curves. A failed IGES serialization check blocks downloads.
 
+## Why 99.965% overlap can still fail
+
+A large square can match perfectly while a separate nine-pixel dot disappears.
+The area score barely changes, but the boundary check catches the missing detail.
+See the [missing-dot visual example](examples/missing-dot/README.md) for the original,
+deliberately defective output, enlarged crops, and a reproducible PASS/FAIL check.
+
+![Original square and dot compared with defective output missing the dot; enlarged crops show why 99.965% overlap still fails.](examples/missing-dot/comparison.svg)
+
 ## Scope
 
 The web app adapts the MIT-licensed raster2nurbs 2.0.0 Python project. It uses its own JavaScript contour tracer and cubic fitter at working resolution. It omits the original upsampling and morphology stages, external tracing libraries, and optional composite export. Its curve counts, coordinates and fit scores can differ from the Python tool.

@@ -1,5 +1,12 @@
 # Browser and CAD verification
 
+For a visual explanation of the dropped-feature regression, see
+[99.965% overlap — and a missing dot](examples/missing-dot/README.md).
+It uses the same fixture as `tests/fidelity.cjs`, with an intact PASS control,
+an intentionally defective FAIL output, and generated SVGs and JSON results.
+`node examples/missing-dot/generate.cjs --check` verifies the committed artifacts;
+this check also runs in `python3 build.py --test`.
+
 ## Photo simplification in 0.2.0
 
 A 512 × 600 JPEG was loaded through **Take photo** in a 390 px Chrome layout using a file chooser. It was also loaded through **Open image** in a full browser tab. Both activated the expected preview. A physical iPhone, native camera capture and iOS Safari downloads still need device testing.

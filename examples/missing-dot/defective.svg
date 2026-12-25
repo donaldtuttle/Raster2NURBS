@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-labelledby="title desc">
+<title id="title">Defective output: dot omitted</title>
+<desc id="desc">Intentionally incomplete geometry contains only the 160 by 160 square.</desc>
+<rect width="200" height="200" fill="white"/><g fill="#16263b"><path d="M 0 0 C 0 0 160 0 160 0 C 160 0 160 160 160 160 C 160 160 0 160 0 160 C 0 160 0 0 0 0 Z"/></g>
+</svg>

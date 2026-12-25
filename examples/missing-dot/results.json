@@ -1,0 +1,40 @@
+{
+  "example": "missing-dot",
+  "width": 200,
+  "height": 200,
+  "sourceForegroundPixels": 25609,
+  "outputForegroundPixels": 25600,
+  "missingPixels": 9,
+  "overlapDefinition": "intersection / union of foreground pixels; background excluded",
+  "control": {
+    "grade": "pass",
+    "iou": 1,
+    "sourceHoles": 0,
+    "renderedHoles": 0,
+    "forward": 0,
+    "reverse": 0,
+    "max": 0,
+    "worst": [
+      0,
+      0
+    ],
+    "notes": []
+  },
+  "defective": {
+    "grade": "fail",
+    "iou": 0.9996485610527549,
+    "sourceHoles": 0,
+    "renderedHoles": 0,
+    "forward": 0,
+    "reverse": 46.385918585302335,
+    "max": 46.66904755831214,
+    "worst": [
+      193,
+      193
+    ],
+    "notes": [
+      "Edge deviation exceeds the fit limit. Inspect the marked area.",
+      "A feature may be missing from the trace."
+    ]
+  }
+}
